@@ -56,6 +56,13 @@
     }
   }
 
+  // Remember the calendar names shown in Calendar's left sidebar, so the popup
+  // can warn when the typed name doesn't exist.
+  async function syncSidebarCalendars() {
+    const names = selectors.getSidebarCalendarNames(document);
+    if (names.length) await GCD.settings.saveKnownCalendars(names);
+  }
+
   async function scan() {
     if (!ready) return;
     if (scanning) {
@@ -64,6 +71,7 @@
     }
     scanning = true;
     try {
+      await syncSidebarCalendars();
       const dialog = selectors.findQuickCreateDialog(document);
       const editor = selectors.findFullEventEditor(document, location);
       clearStaleMarkers([dialog, editor].filter(Boolean));

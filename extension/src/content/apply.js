@@ -5,6 +5,21 @@
   const LOG_PREFIX = "[Google Calendar Default]";
   const MARKER = "data-gcd-calendar"; // set on the container once handled
 
+  // Record "no such calendar" for the popup; clear it once a selection works.
+  async function recordResult(state, wanted, knownNames) {
+    if (!GCD.settings || !GCD.settings.setLastError) return;
+    try {
+      if (state === "no-match") {
+        await GCD.settings.setLastError({ type: "no-such-calendar", name: wanted, calendars: knownNames || [] });
+      } else if (state === "done") {
+        const last = await GCD.settings.getLastError();
+        if (last) await GCD.settings.setLastError(null);
+      }
+    } catch (_) {
+      // Storage may be unavailable (e.g. extension reloaded); ignore.
+    }
+  }
+
   async function applyPreferredCalendar(container, settings) {
     const { matcher, selectors, actions } = GCD;
     if (!container || !settings || !settings.enabled) return "disabled";
@@ -43,10 +58,13 @@
     if (!match) {
       console.warn(`${LOG_PREFIX} No calendar named "${wanted}" was found; leaving the default calendar.`);
       if (openedByUs && selectors.isPickerOpen(picker)) actions.userClick(picker);
+      const knownNames = options ? options.map((element) => selectors.getOptionText(element)) : [];
+      await recordResult("no-match", wanted, knownNames);
       return finish("no-match");
     }
 
     actions.userClick(match.element);
+    await recordResult("done", wanted);
     return finish("done");
   }
 
