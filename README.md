@@ -16,6 +16,8 @@ By Weng (Weng Fei Fung)
 - **Respects your choice:** if you switch to another calendar after it's auto-selected, the extension won't switch it back.
 - **"@time" notifications:** titles with a time token such as `@12pm` get **1 hour before** and **5 minutes before** notifications, added through Google Calendar's own **Add notification**, with no duplicates.
 - **One on/off switch** in the popup controls both features. Changes apply right away, even in open tabs.
+- **"No such calendar" warning:** the extension reads the calendar names in Calendar's left sidebar ("My calendars" and "Other calendars"). If the name you typed isn't one of them, the popup warns `No calendar named "X" found.` and lists the calendars it found. If it hasn't seen the sidebar yet, it asks you to open Google Calendar once.
+- **It's not working?** link in the popup opens short troubleshooting steps.
 
 ## Install (Load unpacked)
 
@@ -31,7 +33,7 @@ By Weng (Weng Fei Fung)
 2. Type your preferred calendar's name exactly as it appears in Google Calendar's calendar dropdown (case and extra spaces don't matter, but it must be the whole name).
 3. Turn on the switch. Settings save automatically.
 
-![Popup with the preferred calendar name and the on/off switch](docs/screenshots/popup.png)
+![Popup showing the "It's not working?" troubleshooting panel and a warning that no calendar named "Wrk" was found (local test)](docs/screenshots/popup.png)
 
 Now create an event. In the quick-create popup the calendar dropdown switches to your preferred calendar:
 
@@ -57,6 +59,19 @@ Details:
 - **Where it runs:** on the full event details page, both when you create a new event and when you rename an existing one. The quick-create popup has no notification controls, so a token typed there is handled on the details page instead, either when you click **More options** or the next time you open that event to edit it.
 - **No duplicates:** if the event already has a 1-hour (or 60-minute) or a 5-minute notification, it isn't added again. Email notifications don't count. If you delete one of the added notifications, it won't come back while you keep editing. Removing the token doesn't remove any notifications.
 - Notifications are added to the open form. Click **Save** in Google Calendar as usual to keep them.
+
+## Troubleshooting
+
+Click **It's not working?** in the popup to see these steps:
+
+- Load unpacked must point at the `extension` folder, not the project root.
+- After installing or updating, click reload on the extension in `chrome://extensions`, then refresh the Google Calendar tab.
+- Make sure the switch is on.
+- Type the calendar name exactly as it appears under "My calendars" or "Other calendars" in Calendar's left sidebar (case doesn't matter).
+- The extension works on calendar.google.com in the browser, for new events only.
+- @time notifications are added on the full event details page.
+
+If the popup says `No calendar named "X" found.`, check the spelling against the list it shows under "Calendars found:".
 
 ## How it works
 

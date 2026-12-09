@@ -187,3 +187,7 @@ h1 {
 .help li + li {
   margin-top: 4px;
 }
+
+code {
+  white-space: nowrap;
+}

@@ -12,11 +12,18 @@ async function main() {
   const { context, extensionId, setSettings } = ext;
   try {
     // 1. Popup: calendar name + on/off switch.
+    await setSettings({
+      knownCalendars: ["Weng Fei Fung", "Work", "Family", "Gym"],
+      knownCalendarsUpdatedAt: Date.now(),
+    });
     const popup = await context.newPage();
-    await popup.setViewportSize({ width: 300, height: 260 });
+    await popup.setViewportSize({ width: 300, height: 600 });
     await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
-    await popup.getByLabel("Preferred calendar name").fill("Work");
+    await popup.getByLabel("Preferred calendar name").fill("Wrk");
     await popup.getByRole("switch").check();
+    await popup.locator("#calendar-status.status-warning").waitFor();
+    await popup.getByRole("button", { name: "It's not working?" }).click();
+    await popup.locator("#help-panel").waitFor();
     await popup.locator(".popup").screenshot({ path: path.join(OUT, "popup.png") });
     await popup.close();
     await setSettings({ enabled: true, preferredCalendarName: "Work" });
