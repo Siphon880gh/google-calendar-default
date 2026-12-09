@@ -13,7 +13,9 @@
       .../r/eventedit           -> full event details page for a NEW event
       .../r/eventedit/<id>      -> full event details page for an EXISTING event
     Query params on eventedit: text=<title>, cal=<calendar>,
-      notifs=<method-amount-unit,...> (e.g. notification-1-hours) or "none".
+      notifs=<method-amount-unit,...> (e.g. notification-1-hours) or "none",
+      notifdelay=<ms>: the seeded rows appear only after that delay (existing
+      events load their notifications after the title, so this mimics that).
       Default notifications: one "Notification 30 minutes" row.
     body[data-add-clicks] counts clicks on "Add notification".
     Structure mirrors the real Calendar DOM captured on 2026-12-09
@@ -302,10 +304,15 @@
     function renderNotifications(spec) {
       const list = h("ul", { class: "notif-list", "aria-label": "Notifications" });
       const seeds = spec == null ? ["notification-30-minutes"] : spec === "none" ? [] : spec.split(",");
-      for (const seed of seeds) {
-        const [method, amount, unit] = seed.split("-");
-        list.append(makeNotificationRow(method === "email" ? "Email" : "Notification", Number(amount), unit));
-      }
+      const seedRows = () => {
+        for (const seed of seeds) {
+          const [method, amount, unit] = seed.split("-");
+          list.append(makeNotificationRow(method === "email" ? "Email" : "Notification", Number(amount), unit));
+        }
+      };
+      const delay = Number(new URLSearchParams(location.search).get("notifdelay") || 0);
+      if (delay > 0) setTimeout(seedRows, delay);
+      else seedRows();
       document.body.dataset.addClicks = "0";
       const add = h("button", { class: "add-notif", "aria-label": "Add notification", text: "Add notification", onclick: (e) => {
         e.stopPropagation();

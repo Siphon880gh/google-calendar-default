@@ -91,3 +91,49 @@ test("missingTargets honours a configured list", () => {
   assert.deepEqual(minutesOf(missingTargets([row("notification", 1, "hours"), row("notification", 10, "minutes")], targets)), [30]);
   assert.deepEqual(minutesOf(missingTargets([row("notification", 30, "minutes")], targets)), []);
 });
+
+test("planSync keeps configured rows, removes extras and duplicates, adds missing", () => {
+  const { planSync } = require("../../extension/src/content/notifications.js");
+  const mk = (method, amount, unit) => ({ method, amount, unit, label: "", text: "" });
+  // [30 min, 1 hour, 60 min (dup), 10 min]
+  let plan = planSync([mk("notification", 30, "minutes"), mk("notification", 1, "hours"), mk("notification", 60, "minutes"), mk("notification", 10, "minutes")]);
+  assert.deepEqual(plan.remove, [0, 2]);
+  assert.deepEqual(plan.missing, []);
+  // nothing there: everything missing, nothing to remove
+  plan = planSync([]);
+  assert.deepEqual(plan.remove, []);
+  assert.deepEqual(minutesOf(plan.missing), [60, 10]);
+  // mixed units: 2 hours and 1 day go, 1 hour stays, 10 minutes is added
+  plan = planSync([mk("notification", 2, "hours"), mk("notification", 1, "days"), mk("notification", 1, "hours")]);
+  assert.deepEqual(plan.remove, [0, 1]);
+  assert.deepEqual(minutesOf(plan.missing), [10]);
+});
+
+test("planSync never removes email rows or rows it cannot read", () => {
+  const { planSync } = require("../../extension/src/content/notifications.js");
+  const plan = planSync([
+    { method: "email", amount: 30, unit: "minutes", label: "", text: "" },
+    { method: "notification", amount: null, unit: null, label: "", text: "custom" },
+    { method: null, amount: null, unit: null, label: "5 minutes before, as email", text: "" },
+  ]);
+  assert.deepEqual(plan.remove, []);
+  assert.deepEqual(minutesOf(plan.missing), [60, 10]);
+});
+
+test("planSync reads rows from the aria-label when the inputs are not found", () => {
+  const { planSync } = require("../../extension/src/content/notifications.js");
+  const plan = planSync([
+    { method: null, amount: null, unit: null, label: "1 hour before", text: "" },
+    { method: null, amount: null, unit: null, label: "45 minutes before", text: "" },
+  ]);
+  assert.deepEqual(plan.remove, [1]);
+  assert.deepEqual(minutesOf(plan.missing), [10]);
+});
+
+test("planSync honours a configured list", () => {
+  const { planSync, toTargets } = require("../../extension/src/content/notifications.js");
+  const plan = planSync([{ method: "notification", amount: 10, unit: "minutes", label: "", text: "" }], toTargets([{ amount: 30, unit: "minutes" }]));
+  assert.deepEqual(plan.remove, [0]);
+  assert.deepEqual(minutesOf(plan.missing), [30]);
+  assert.deepEqual(planSync([{ method: "notification", amount: 10, unit: "minutes", label: "", text: "" }], []).remove, [0]);
+});

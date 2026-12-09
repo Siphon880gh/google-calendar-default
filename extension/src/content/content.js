@@ -16,9 +16,9 @@
   let rescan = false;
   let lastHref = location.href;
   let titleTimer = null;
-  // Per full-editor "@time" state: { href, done, busy }. Acts once per editor
-  // session while the token stays in the title; resets when the token is
-  // removed or the editor/route changes.
+  // Per full-editor "@time" state: { href, done, busy, token }. Syncs once per
+  // editor session while the token stays the same; resets when the token is
+  // removed or changed, or the editor/route changes.
   const notifyState = new WeakMap();
 
   // Forget handled markers on UIs that are gone, so a new-event UI opened later
@@ -43,15 +43,22 @@
       state = { href: location.href, done: false, busy: false };
       notifyState.set(editor, state);
     }
-    if (!GCD.timeToken.hasTimeToken(title.value)) {
+    const token = GCD.timeToken.getTimeToken(title.value);
+    if (!token) {
       state.done = false;
+      state.token = null;
       return;
     }
-    if (state.done || state.busy) return;
+    // Runs once per open and again only when the token itself changes
+    // (@12pm -> @1pm) or was removed and typed again; not on every keystroke.
+    if ((state.done && state.token === token) || state.busy) return;
     state.busy = true;
     try {
-      await GCD.notifications.ensureAtTimeNotifications(editor, atTimeNotifications);
+      await GCD.notifications.ensureAtTimeNotifications(editor, atTimeNotifications, {
+        existing: selectors.isExistingEventEditor(editor, location),
+      });
       state.done = true;
+      state.token = token;
     } finally {
       state.busy = false;
     }

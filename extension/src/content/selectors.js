@@ -183,6 +183,19 @@
     );
   }
 
+  // The remove (x) button of one notification row.
+  function getNotificationRemoveButton(row) {
+    if (!row) return null;
+    const buttons = [...row.querySelectorAll('button, [role="button"]')].filter(
+      (b) => !b.matches(PICKER_CANDIDATES) && !b.closest(PICKER_CANDIDATES)
+    );
+    return (
+      buttons.find((b) => /^(remove|delete)\b/i.test(accessibleName(b))) ||
+      buttons.find((b) => /\b(remove|delete)\b/i.test(accessibleName(b))) ||
+      null
+    );
+  }
+
   function rowPickers(row) {
     return [...row.querySelectorAll(PICKER_CANDIDATES)];
   }
@@ -287,6 +300,7 @@
     findAddNotificationButton,
     findNotificationsList,
     getNotificationRows,
+    getNotificationRemoveButton,
     getNotificationRowControls,
     readNotificationRow,
     findSidebarCalendarLists,
