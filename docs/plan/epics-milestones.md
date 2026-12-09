@@ -5,6 +5,11 @@ Google Calendar on the web (calendar.google.com) pre-selects the calendar whose
 name the user typed in the extension popup. Both the quick-create popup and the
 full event details page are covered.
 
+Second feature, "@time" notifications (Epic E5): when the user creates or
+renames an event and the title contains an "@" time token such as "@12pm", the
+extension uses Google Calendar's "Add notification" to add two notifications:
+1 hour before and 5 minutes before.
+
 Scope is deliberately tight: no extra features (no per-calendar rules, no sync,
 no options page, no default duration/reminders/colors). Plain JavaScript, no
 framework. Dev-only test packages are allowed, pinned when first added and never
@@ -18,13 +23,16 @@ bumped afterwards.
 | E2 | Popup UI & settings storage | M3 |
 | E3 | Default calendar selection (content script) | M4, M5, M6, M7 |
 | E4 | Documentation & real-world sign-off | M8, M9 |
+| E5 | "@time" notifications | M10, M11, M12 |
 
 ## Dependency graph (summary)
 
 ```
 M1 ──► M2 ──► M3 ──┐
-        │           ├──► M5 ──► M7 ──► M8 ──► M9 (human checkpoint)
-        └────► M4 ──► M6 ──┘
+        │           ├──► M5 ──► M7 ──┐
+        └────► M4 ──► M6 ──┘         ├──► M8 ──► M9 (human checkpoint)
+                │                     │
+                └──► M10 ──► M11 ──► M12
 ```
 
 Full DAG, node prompts and verification commands: [graph.md](graph.md).
@@ -153,6 +161,89 @@ Acceptance criteria:
 - E2E: storage changed while a fixture page is open → next new-event UI uses the
   new settings.
 
+## E5: "@time" notifications
+
+### Feature rules and assumptions
+
+- **Trigger:** the event title contains an "@" time token: `@` immediately
+  followed by an hour (1–12), an optional `:MM` (00–59), an optional space, and
+  `am`/`pm` (any case). Examples: `@12pm`, `@9am`, `@12:30pm`, `@3:15 pm`,
+  `@9AM`. Not tokens: `@` alone, `@25pm`, `@12:75pm`, `me@12pm` (letter or digit
+  right before `@`), `email@domain.com`.
+- **Assumption:** the "@time" token only triggers the notifications. It does **not** change the event's start time, and it is
+  **not** stripped from the title.
+- **Action:** add two notifications through Google Calendar's "Add
+  notification" control: **1 hour before** and **5 minutes before** (type
+  "Notification", not email).
+- **No duplicates:** if a "1 hour before" (or equivalent "60 minutes before")
+  notification already exists, don't add it again; same for "5 minutes before".
+  If the user removes one later while the token is still in the title, the
+  extension does not re-add it during that editing session (it acts once per
+  editor session per token presence). Removing the token from the title does
+  not remove notifications.
+- **Covers:** creating a new event, and editing an existing event's title, on
+  the **full event details page**.
+- **Quick-create popup path (decision):** the quick-create popup has no
+  notification controls, so notifications are added on the full event details
+  page. When the user goes from quick-create to "More options", the details
+  page opens with the title carried over, and the extension adds the
+  notifications there. If the user saves directly from quick-create with a
+  token in the title, nothing is added; the notifications are added the next
+  time that event is opened for editing on the details page (because the title
+  still contains the token). The extension never opens or saves events on its
+  own.
+- **On/off switch (assumption):** the popup's existing on/off switch controls
+  both features, so there is no second switch. Confirm with Weng if wanted
+  separately.
+- When the token is typed and the user then saves, the notifications are
+  already in the form, so they are saved with the event.
+
+### M10: "@time" token parser (unit-tested)
+
+Acceptance criteria:
+- `src/content/time-token.js` exports a pure `hasTimeToken(title)` returning
+  true/false per the trigger rules above. No DOM, no side effects.
+- Unit tests (`node --test`) cover: `@12pm`, `@9am`, `@12:30pm`, `@3:15 pm`,
+  uppercase/mixed case (`@9AM`, `@3:15 Pm`), token in the middle/end of a
+  title, leading/trailing whitespace, multiple tokens, no `@`, `@` alone,
+  invalid hour/minutes, `me@12pm`, email addresses, empty/null title.
+
+### M11: Notification controls: add "1 hour before" and "5 minutes before" without duplicates
+
+Acceptance criteria:
+- `src/content/selectors.js` gains helpers for the full event details page
+  notifications area: the title input, the "Add notification" control, existing
+  notification rows, and within a new row the type, amount and unit
+  dropdowns/inputs. ARIA roles/labels and visible text only.
+- `src/content/notifications.js` provides
+  `ensureAtTimeNotifications(editor)`: reads existing notifications, and for
+  each of {1 hour before, 5 minutes before} that is missing, clicks "Add
+  notification" and sets the new row to Notification / amount / unit the way a
+  user would.
+- Equivalent phrasing is recognized as a duplicate ("1 hour before" ==
+  "60 minutes before").
+- Fixture `tests/fixtures/event-edit-notifications.html` (new and existing
+  event variants, or query-param switches) mimics the title input and the
+  notifications section with "Add notification".
+- E2E: none present → both added; one present → only the missing one added;
+  both present → nothing added and no extra "Add notification" clicks;
+  called twice → still exactly one of each.
+
+### M12: Trigger on title create/rename (full event details page)
+
+Acceptance criteria:
+- On the full event details page, for new and existing events, when the title
+  contains an "@" time token (present on open, or typed/pasted by the user),
+  and the popup switch is on, `ensureAtTimeNotifications` runs.
+- Reacts to title `input` events (debounced) and to the editor opening; uses
+  the shared observer from M7 rather than adding polling.
+- Title, start time and other fields are never modified by this feature.
+- Quick-create popup: no notification action there (documented path above).
+- Switch off → nothing added.
+- E2E: new event, type "Lunch @12pm" → both notifications; existing event,
+  rename to include "@9am" → both notifications; title without token → none;
+  switch off → none; title text and start time unchanged.
+
 ## E4: Documentation & real-world sign-off
 
 ### M8: README
@@ -164,9 +255,11 @@ Acceptance criteria: `README.md` exists and follows Weng's format:
 2. Short description of the app.
 3. Detailed sections, including screenshots (popup with name + switch, the
    quick-create popup and full event page showing the preferred calendar
-   selected; captured from fixtures via Playwright is acceptable, labelled as
-   such): Features, Install (load unpacked), Usage, How it works, Development &
-   testing (`npm test`), Limitations.
+   selected, and the full event page with "@12pm" in the title and the two
+   notifications added; captured from fixtures via Playwright is acceptable,
+   labelled as such): Features (default calendar and "@time" notifications),
+   Install (load unpacked), Usage, How it works, Development & testing
+   (`npm test`), Limitations.
 
 ### M9: Human checkpoint: smoke test on real Google Calendar (HUMAN)
 
@@ -181,6 +274,12 @@ Acceptance criteria (checked by Weng):
 - Switch off → Google's normal default calendar.
 - Unknown name → Google's normal default calendar.
 - Editing an existing event → its calendar is not changed.
+- New event on the full page titled with "@12pm" → "1 hour before" and
+  "5 minutes before" notifications added; title and start time unchanged.
+- Existing event renamed to include "@9am" → both notifications added.
+- Saving from quick-create with "@12pm", then opening the event for edit →
+  both notifications added.
+- Notifications already present → no duplicates.
 
 If the real DOM differs from fixtures, the fix goes only in
 `src/content/selectors.js` (and fixtures are updated to mirror reality).

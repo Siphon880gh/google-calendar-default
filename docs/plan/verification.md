@@ -46,6 +46,14 @@ Plain Node script, no dependencies. Checks:
 Pure logic, no browser:
 - `matcher.test.js`: name normalization and matching (exact, case, whitespace,
   no match, empty preferred, duplicates, partial/substring is not a match).
+- `time-token.test.js` (E5, M10): `hasTimeToken(title)` for `@12pm`, `@9am`,
+  `@12:30pm`, `@3:15 pm`, mixed case, token mid/end of title, multiple tokens;
+  negatives: no `@`, `@` alone, `@25pm`, `@12:75pm`, `@0pm`, `me@12pm`,
+  `email@domain.com`, empty/null.
+- `notification-parse.test.js` (E5, M11): parsing an existing notification
+  row's text/accessible name into minutes-before, so "1 hour before" and
+  "60 minutes before" count as the same; "5 minutes before"; unrelated rows
+  (e.g. "1 day before", "10 minutes before", email type) are not confused.
 - `settings.test.js` (optional): defaults and key names, with a tiny in-memory
   stub of `chrome.storage.local`.
 
@@ -88,6 +96,13 @@ extension selects by ARIA roles, aria labels and visible text. Fixtures copy the
 - `tests/fixtures/event-edit-existing.html`: full event details page for an
   existing event (has a Delete action / existing-event URL), to prove we don't
   touch it.
+- `tests/fixtures/event-edit-notifications.html` (E5): full event details page
+  with a title input (accessible name like "Add title") and a notifications
+  section: existing notification rows (each with type/amount/unit shown as
+  text or comboboxes) and an "Add notification" button that appends a new row
+  with type ("Notification"/"Email"), amount and unit ("minutes"/"hours"/
+  "days"/"weeks") controls. Supports `?mode=existing` and pre-seeded
+  notifications via query params for duplicate tests.
 
 Fixtures are served by Playwright route interception:
 
@@ -121,6 +136,13 @@ service worker, evaluate `chrome.storage.local.set({...})`.
 | 9 | Full event page (existing event) | Calendar unchanged |
 | 10 | Settings changed while tab open | Next new-event UI uses new settings |
 | 11 | All scenarios | No uncaught page errors from content script (collect `pageerror` / console errors) |
+| 12 | E5: notification fixture, no notifications, call add routine | "1 hour before" and "5 minutes before" rows added |
+| 13 | E5: one of the two already present | Only the missing one added |
+| 14 | E5: both already present (incl. "60 minutes before") | Nothing added; no extra "Add notification" click |
+| 15 | E5: new event, type "Lunch @12pm" in title | Both notifications added; title still "Lunch @12pm"; start time unchanged |
+| 16 | E5: existing event, rename title to include "@9am" | Both notifications added |
+| 17 | E5: title without token / switch off | No notifications added |
+| 18 | E5: quick-create with "@12pm" in title | No notification action in quick-create |
 
 ## Selector strategy
 
