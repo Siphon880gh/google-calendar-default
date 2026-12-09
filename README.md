@@ -4,7 +4,7 @@ By Weng (Weng Fei Fung)
 <a target="_blank" href="https://www.linkedin.com/in/weng-fung/" rel="nofollow"><img src="https://img.shields.io/badge/LinkedIn-blue?style=flat&logo=linkedin&labelColor=blue" alt="Linked-In" data-canonical-src="https://img.shields.io/badge/LinkedIn-blue?style=flat&amp;logo=linkedin&amp;labelColor=blue" style="max-width:10ch;"></a>
 <a target="_blank" href="https://www.youtube.com/@WengTeachesCode/" rel="nofollow"><img src="https://img.shields.io/badge/Youtube-red?style=flat&logo=youtube&labelColor=red" alt="Youtube" data-canonical-src="https://img.shields.io/badge/Youtube-red?style=flat&amp;logo=youtube&amp;labelColor=red" style="max-width:10ch;"></a>
 
-**Google Calendar Default** is a Chrome extension for Google Calendar on the web. Type the name of your preferred calendar once, and every new event you create (from the quick-create popup or the full event page) starts on that calendar instead of Google's default. As a bonus, put an "@time" like `@12pm` in an event title and it adds notifications 1 hour and 5 minutes before the event.
+**Google Calendar Default** is a Chrome extension for Google Calendar on the web. Type the name of your preferred calendar once, and every new event you create (from the quick-create popup or the full event page) starts on that calendar instead of Google's default. As a bonus, put an "@time" like `@12pm` in an event title and it adds the notifications you've configured in the popup (1 hour and 10 minutes before by default).
 
 ## Features
 
@@ -14,7 +14,7 @@ By Weng (Weng Fei Fung)
 - **Leaves existing events alone:** editing an existing event never changes its calendar.
 - **Fails quietly:** if no calendar matches the name, Google's default stays selected and a single warning is logged to the console.
 - **Respects your choice:** if you switch to another calendar after it's auto-selected, the extension won't switch it back.
-- **"@time" notifications:** titles with a time token such as `@12pm` get **1 hour before** and **5 minutes before** notifications, added through Google Calendar's own **Add notification**, with no duplicates.
+- **"@time" notifications:** titles with a time token such as `@12pm` get the notifications listed under **@time notifications** in the popup (**1 hour before** and **10 minutes before** by default), added through Google Calendar's own **Add notification**, with no duplicates.
 - **One on/off switch** in the popup controls both features. Changes apply right away, even in open tabs.
 - **"No such calendar" warning:** the extension reads the calendar names in Calendar's left sidebar ("My calendars" and "Other calendars"). If the name you typed isn't one of them, the popup warns `No calendar named "X" found.` and lists the calendars it found. If it hasn't seen the sidebar yet, it asks you to open Google Calendar once.
 - **It's not working?** link in the popup opens short troubleshooting steps.
@@ -32,6 +32,7 @@ By Weng (Weng Fei Fung)
 1. Click the extension's icon to open the popup.
 2. Type your preferred calendar's name exactly as it appears in Google Calendar's calendar dropdown (case and extra spaces don't matter, but it must be the whole name).
 3. Turn on the switch. Settings save automatically.
+4. Optionally edit the **@time notifications** list: change an amount or unit, remove an entry with **✕**, or add one with **+ Add notification**.
 
 ![Popup showing the "It's not working?" troubleshooting panel and a warning that no calendar named "Wrk" was found (local test)](docs/screenshots/popup.png)
 
@@ -45,19 +46,21 @@ The same happens on the full event details page, whether you open it with **Crea
 
 ## "@time" notifications
 
-When an event's title contains an "@" time token, the extension makes sure the event has these two notifications:
+When an event's title contains an "@" time token, the extension makes sure the event has each notification in the popup's **@time notifications** list. By default these are:
 
 - **1 hour before**
-- **5 minutes before**
+- **10 minutes before**
 
-![Event titled "Lunch with Sam @12pm" with 1-hour and 5-minute notifications added (local test fixture)](docs/screenshots/at-time-notifications.png)
+You can change the list in the popup: each entry is a number plus **minutes** or **hours** "before". Use **✕** to remove an entry and **+ Add notification** to add one. Duplicates (for example 60 minutes and 1 hour) are kept only once, and an empty list means no notifications are added.
+
+![Event titled "Lunch with Sam @12pm" with 1-hour and 10-minute notifications added (local test fixture)](docs/screenshots/at-time-notifications.png)
 
 Details:
 
 - **Supported tokens:** `@12pm`, `@9am`, `@12:30pm`, `@3:15 pm`, with any capitalization. The hour is 1 to 12, minutes are optional, and there can be one space before am/pm. An email address like `me@12pm.com` or `name@12pm` doesn't count.
 - **It only triggers notifications.** The token doesn't change the event's start time and stays in the title.
 - **Where it runs:** on the full event details page, both when you create a new event and when you rename an existing one. The quick-create popup has no notification controls, so a token typed there is handled on the details page instead, either when you click **More options** or the next time you open that event to edit it.
-- **No duplicates:** if the event already has a 1-hour (or 60-minute) or a 5-minute notification, it isn't added again. Email notifications don't count. If you delete one of the added notifications, it won't come back while you keep editing. Removing the token doesn't remove any notifications.
+- **No duplicates:** if the event already has a notification for the same time before the event (for example 1 hour or 60 minutes), it isn't added again. Email notifications don't count. If you delete one of the added notifications, it won't come back while you keep editing. Removing the token doesn't remove any notifications.
 - Notifications are added to the open form. Click **Save** in Google Calendar as usual to keep them.
 
 ## Troubleshooting
@@ -111,7 +114,7 @@ The end-to-end tests load the unpacked extension in Playwright's Chromium and se
 
 ## Limitations
 
-- **MVP scope:** one preferred calendar and the fixed 1-hour and 5-minute notifications, with no other options.
+- **MVP scope:** one preferred calendar and a configurable list of @time notifications (minutes or hours before), with no other options.
 - **Depends on Google Calendar's accessible markup.** If Google changes the labels or roles of the calendar dropdown or the notification controls, update `extension/src/content/selectors.js`. The automated tests use a local fixture that mimics Google Calendar, so a real signed-in check on calendar.google.com is still the final word.
 - The calendar name must match the whole name shown in Google Calendar (partial names don't match).
 - English UI labels are assumed ("Calendar", "Add notification", "Notification", "minutes", "hours").

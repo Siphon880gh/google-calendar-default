@@ -35,6 +35,8 @@ async function main() {
     await page.getByRole("gridcell", { name: "Wednesday, December 9, 12 PM" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox", { name: "Add title" }).fill("Project planning");
+    // Real quick-create keeps the Calendar combobox behind a collapsed summary
+    // row; the extension expands it, so wait for the visible combobox.
     await dialog.getByRole("combobox", { name: "Calendar" }).filter({ hasText: "Work" }).waitFor();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, "quick-create.png") });
@@ -48,9 +50,9 @@ async function main() {
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, "full-event-page.png") });
 
-    // 4. "@12pm" title: 1-hour and 5-minute notifications added.
+    // 4. "@12pm" title: the default 1-hour and 10-minute notifications added.
     await main.getByRole("textbox", { name: "Title" }).fill("Lunch with Sam @12pm");
-    await page.getByRole("listitem").nth(2).waitFor();
+    await page.locator('ul[aria-label="Notifications"] > li[aria-label="10 minutes before"]').waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, "at-time-notifications.png") });
   } finally {
