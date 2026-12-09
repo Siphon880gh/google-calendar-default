@@ -24,6 +24,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | M13 | Popup "It's not working?" help + no-such-calendar warning | M3, M7 | done | 0 |  | E6. M9 failed on the real site: quick-create has no "Calendar" dropdown; live-DOM fix pending |
 | M14 | Live-DOM fixes: quick-create collapsed calendar row; real `<ul>/<li>` notification rows | M13 | done | 0 | 6b48ebc, 8e94fd4, ff8c333 | Verified live via AppleScript in Google Chrome (manual steps for quick-create → PERSONAL). Committed code not yet re-checked live |
 | M15 | Configurable @time notifications (popup list, defaults 1 hour + 10 minutes) | M11, M14 | done | 0 | 78e29ab, 524287d, c90ed75 | Stored as `atTimeNotifications` in chrome.storage.local; missing key = defaults |
+| M16 | @time sync on existing events: detect existing notifications, keep configured ones, remove the rest (email left alone) | M15 | done | 0 |  | Real existing-event DOM NOT inspected (no event-edit tab was open); built on best understanding: waits for rows to settle, reads inputs, then aria-label, then text. Needs a live check by Weng |
 
 ## Human checkpoint checklist (M9)
 
@@ -39,7 +40,7 @@ extension loaded in Chrome:
 - [ ] New event on the full page titled with "@12pm": "1 hour before" and "10 minutes before" notifications are added (or whatever the popup's @time list says); title and start time unchanged.
 - [ ] Existing event renamed to include "@9am": both notifications are added.
 - [ ] Save from quick-create with "@12pm", then open the event for editing: both notifications are added.
-- [ ] Notifications already present: no duplicates.
+- [ ] Open an existing event whose title has an @time token and that already has the configured notifications: nothing is added twice, and any other popup notification is removed (email ones stay).
 
 ## Attempt log
 

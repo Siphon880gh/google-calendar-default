@@ -60,7 +60,9 @@ Details:
 - **Supported tokens:** `@12pm`, `@9am`, `@12:30pm`, `@3:15 pm`, with any capitalization. The hour is 1 to 12, minutes are optional, and there can be one space before am/pm. An email address like `me@12pm.com` or `name@12pm` doesn't count.
 - **It only triggers notifications.** The token doesn't change the event's start time and stays in the title.
 - **Where it runs:** on the full event details page, both when you create a new event and when you rename an existing one. The quick-create popup has no notification controls, so a token typed there is handled on the details page instead, either when you click **More options** or the next time you open that event to edit it.
-- **No duplicates:** if the event already has a notification for the same time before the event (for example 1 hour or 60 minutes), it isn't added again. Email notifications don't count. If you delete one of the added notifications, it won't come back while you keep editing. Removing the token doesn't remove any notifications.
+- **Exactly your list:** the extension reads the notifications already on the event. Ones that match your list are kept and never added twice (1 hour and 60 minutes count as the same), and any other popup notification on the event is removed, including the 30-minute default and duplicates. **Email notifications are left alone**, as are notifications whose time can't be read.
+- **When it runs:** once when you open or create the event, and again only if you change the token (for example `@12pm` to `@1pm`) or remove it and type it again. It doesn't re-run on every keystroke, so a notification you delete afterwards stays deleted while the token stays the same. Existing events load their notifications a moment after the title, so the extension waits for them to settle first.
+- **Only events with a token:** events without an @time token keep their notifications untouched. Removing the token doesn't undo anything.
 - Notifications are added to the open form. Click **Save** in Google Calendar as usual to keep them.
 
 ## Troubleshooting
