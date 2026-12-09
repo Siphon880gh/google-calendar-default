@@ -14,7 +14,7 @@ async function loadModules(page) {
 
 async function readRows(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('[role="list"][aria-label="Notifications"] [role="listitem"]')].map((row) => {
+    [...document.querySelectorAll('ul[aria-label="Notifications"] > li')].map((row) => {
       const boxes = row.querySelectorAll('[role="combobox"]');
       return `${boxes[0].textContent} ${row.querySelector("input").value} ${boxes[1].textContent}`;
     })

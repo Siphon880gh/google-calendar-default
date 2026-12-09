@@ -61,3 +61,12 @@ test("text-only rows are parsed as a fallback", () => {
   ];
   assert.deepEqual(minutesOf(missingTargets(rows)), [5]);
 });
+
+test("rowInfo falls back to the row's aria-label (real Calendar)", () => {
+  const { rowInfo } = require("../../extension/src/content/notifications.js");
+  assert.deepEqual(rowInfo({ method: "notification", amount: null, unit: null, label: "1 hour before", text: "" }), {
+    method: "notification",
+    minutes: 60,
+  });
+  assert.equal(rowInfo({ method: "notification", amount: 10, unit: "minutes", label: "30 minutes before", text: "" }).minutes, 10);
+});

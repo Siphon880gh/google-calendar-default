@@ -135,20 +135,32 @@
     return null;
   }
 
-  // The list of notification rows: a list named like "Notifications", else the
-  // list next to the "Add notification" button.
+  // The list of notification rows. Real Calendar (verified 2026-12-09):
+  //   <ul aria-label="Notifications"> <li aria-label="10 minutes before" data-time-value="10"> ...
+  // (no role="list"), so plain ul/ol are accepted as well as role="list".
+  const LIST_CANDIDATES = '[role="list"], ul, ol';
+
   function findNotificationsList(editor) {
     if (!editor) return null;
-    for (const el of editor.querySelectorAll('[role="list"]')) {
-      if (/notification/i.test(accessibleName(el).slice(0, 40))) return el;
+    for (const el of editor.querySelectorAll(LIST_CANDIDATES)) {
+      if (el.getAttribute("role") === "listbox") continue;
+      if (/^notifications?$/i.test((el.getAttribute("aria-label") || "").trim())) return el;
     }
     const add = findAddNotificationButton(editor);
-    return add && add.parentElement ? add.parentElement.querySelector('[role="list"]') : null;
+    let node = add && add.parentElement;
+    for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+      const list = node.querySelector('[role="list"][aria-label*="otification"], ul[aria-label*="otification"]');
+      if (list) return list;
+    }
+    return null;
   }
 
   function getNotificationRows(editor) {
     const list = findNotificationsList(editor);
-    return list ? [...list.querySelectorAll('[role="listitem"]')] : [];
+    if (!list) return [];
+    return [...list.children].filter(
+      (el) => el.tagName === "LI" || el.getAttribute("role") === "listitem"
+    );
   }
 
   function rowPickers(row) {
@@ -166,7 +178,8 @@
     };
   }
 
-  // { method: "notification" | "email" | null, amount: number | null, unit: string | null, text }
+  // { method, amount, unit, label, text }. label is the row's aria-label,
+  // which real Calendar keeps in sync (e.g. "1 hour before").
   function readNotificationRow(row) {
     const { method, amount, unit } = getNotificationRowControls(row);
     const value = amount ? parseInt(amount.value, 10) : NaN;
@@ -174,6 +187,7 @@
       method: method ? getPickerValueText(method).toLowerCase() : null,
       amount: Number.isFinite(value) ? value : null,
       unit: unit ? getPickerValueText(unit).toLowerCase() : null,
+      label: (row.getAttribute("aria-label") || "").trim(),
       text: text(row),
     };
   }

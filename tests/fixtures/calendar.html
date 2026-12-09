@@ -65,6 +65,7 @@
     .layout { display: flex; }
     .sidebar { width: 220px; flex: none; padding: 12px 8px 12px 16px; font-size: 13px; }
     .cal-heading { font-size: 14px; font-weight: 500; margin: 12px 0 6px; }
+    .notif-list { list-style: none; margin: 0; padding: 0; }
     .sidebar [role="listitem"] { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
     .sidebar input[type="checkbox"] { width: 16px; height: 16px; }
     #app { flex: 1; min-width: 0; }
@@ -255,30 +256,42 @@
       app.replaceChildren(main);
     }
 
+    // Real rows: <li aria-label="10 minutes before" data-time-value="10"> (no role).
+    // Google keeps the li's aria-label in sync with the inputs.
     function makeNotificationRow(method, amount, unit) {
-      const amountInput = h("input", { type: "number", min: "0", "aria-label": "Notification time" });
+      const amountInput = h("input", { type: "number", min: "0", "aria-label": "Minutes in advance for notification" });
       amountInput.value = String(amount);
-      const row = h("div", { role: "listitem", class: "notif-row" },
+      let unitValue = unit;
+      const row = h("li", { class: "notif-row", "data-time-value": String(amount) });
+      const sync = () => {
+        const n = Number(amountInput.value);
+        const u = n === 1 ? unitValue.replace(/s$/, "") : unitValue;
+        row.setAttribute("aria-label", `${amountInput.value} ${u} before`);
+      };
+      amountInput.addEventListener("input", sync);
+      amountInput.addEventListener("change", sync);
+      row.append(
         makeCombobox("Notification method", ["Notification", "Email"], method),
         amountInput,
-        makeCombobox("Notification time unit", ["minutes", "hours", "days", "weeks"], unit),
+        makeCombobox("Unit of time selection", ["minutes", "hours", "days", "weeks"], unit, (v) => { unitValue = v; sync(); }),
         h("button", { class: "icon-btn", "aria-label": "Remove notification", text: "✕",
           onclick: (e) => { e.stopPropagation(); row.remove(); } }));
+      sync();
       return row;
     }
 
     function renderNotifications(spec) {
-      const list = h("div", { role: "list", "aria-label": "Notifications" });
+      const list = h("ul", { class: "notif-list", "aria-label": "Notifications" });
       const seeds = spec == null ? ["notification-30-minutes"] : spec === "none" ? [] : spec.split(",");
       for (const seed of seeds) {
         const [method, amount, unit] = seed.split("-");
         list.append(makeNotificationRow(method === "email" ? "Email" : "Notification", Number(amount), unit));
       }
       document.body.dataset.addClicks = "0";
-      const add = h("button", { class: "add-notif", text: "Add notification", onclick: (e) => {
+      const add = h("button", { class: "add-notif", "aria-label": "Add notification", text: "Add notification", onclick: (e) => {
         e.stopPropagation();
         document.body.dataset.addClicks = String(Number(document.body.dataset.addClicks) + 1);
-        list.append(makeNotificationRow("Notification", 30, "minutes"));
+        list.append(makeNotificationRow("Notification", 10, "minutes"));
       } });
       return h("div", { class: "section", id: "notifications" },
         h("div", { class: "section-label", text: "Notifications" }), list, add);

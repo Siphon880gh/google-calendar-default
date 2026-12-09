@@ -31,9 +31,13 @@
     return m ? toMinutes(parseInt(m[1], 10), m[2]) : null;
   }
 
-  // row: { method, amount, unit, text } as read by selectors.readNotificationRow.
+  // row: { method, amount, unit, label, text } as read by selectors.readNotificationRow.
+  // Minutes come from the inputs, else the row's aria-label ("1 hour before"),
+  // else its text.
   function rowInfo(row) {
-    const minutes = row.amount != null && row.unit ? toMinutes(row.amount, row.unit) : parseNotificationText(row.text);
+    let minutes = row.amount != null && row.unit ? toMinutes(row.amount, row.unit) : null;
+    if (minutes == null) minutes = parseNotificationText(row.label);
+    if (minutes == null) minutes = parseNotificationText(row.text);
     const method = row.method || (/\bemail\b/i.test(row.text || "") ? "email" : "notification");
     return { method, minutes };
   }
@@ -105,7 +109,7 @@
     return added;
   }
 
-  const api = { TARGETS, singularUnit, toMinutes, parseNotificationText, missingTargets, ensureAtTimeNotifications };
+  const api = { TARGETS, singularUnit, toMinutes, parseNotificationText, rowInfo, missingTargets, ensureAtTimeNotifications };
   GCD.notifications = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);

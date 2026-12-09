@@ -4,7 +4,7 @@ const { test, expect, CALENDAR_URL, NEW_EVENT_URL, EXISTING_EVENT_URL } = requir
 
 async function readRows(page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll('[role="list"][aria-label="Notifications"] [role="listitem"]')].map((row) => {
+    [...document.querySelectorAll('ul[aria-label="Notifications"] > li')].map((row) => {
       const boxes = row.querySelectorAll('[role="combobox"]');
       return `${boxes[0].textContent} ${row.querySelector("input").value} ${boxes[1].textContent}`;
     })
