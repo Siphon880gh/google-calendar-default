@@ -11,7 +11,10 @@
       .../r/week                -> week grid; click a slot for the quick-create dialog
       .../r/eventedit           -> full event details page for a NEW event
       .../r/eventedit/<id>      -> full event details page for an EXISTING event
-    Query params on eventedit: text=<title>, cal=<calendar>.
+    Query params on eventedit: text=<title>, cal=<calendar>,
+      notifs=<method-amount-unit,...> (e.g. notification-1-hours) or "none".
+      Default notifications: one "Notification 30 minutes" row.
+    body[data-add-clicks] counts clicks on "Add notification".
   -->
   <style>
     * { box-sizing: border-box; }
@@ -53,6 +56,10 @@
     .editor-top .title-input { flex: 1; margin: 0; }
     .section { margin-top: 18px; }
     .section-label { font-size: 12px; color: #444746; margin-bottom: 6px; }
+    .notif-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    .notif-row input[type="number"] { width: 64px; border: 1px solid #c4c7c5; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; }
+    .notif-row .combo { min-width: 120px; }
+    .add-notif { border: 0; background: transparent; color: #0b57d0; font-weight: 500; padding: 6px 0; }
     .time-input { border: 1px solid #c4c7c5; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; width: 120px; }
   </style>
 </head>
@@ -205,8 +212,37 @@
         h("div", { class: "section line" }, h("span", { class: "ico", text: "🕒" }),
           h("span", { text: "Wed, Dec 9, 2026" }), start, h("span", { text: "to" }), end),
         h("div", { class: "section" }, h("div", { class: "section-label", text: "Calendar" }), picker),
-        h("div", { class: "section", id: "notifications-slot" }));
+        renderNotifications(params.get("notifs")));
       app.replaceChildren(main);
+    }
+
+    function makeNotificationRow(method, amount, unit) {
+      const amountInput = h("input", { type: "number", min: "0", "aria-label": "Notification time" });
+      amountInput.value = String(amount);
+      const row = h("div", { role: "listitem", class: "notif-row" },
+        makeCombobox("Notification method", ["Notification", "Email"], method),
+        amountInput,
+        makeCombobox("Notification time unit", ["minutes", "hours", "days", "weeks"], unit),
+        h("button", { class: "icon-btn", "aria-label": "Remove notification", text: "✕",
+          onclick: (e) => { e.stopPropagation(); row.remove(); } }));
+      return row;
+    }
+
+    function renderNotifications(spec) {
+      const list = h("div", { role: "list", "aria-label": "Notifications" });
+      const seeds = spec == null ? ["notification-30-minutes"] : spec === "none" ? [] : spec.split(",");
+      for (const seed of seeds) {
+        const [method, amount, unit] = seed.split("-");
+        list.append(makeNotificationRow(method === "email" ? "Email" : "Notification", Number(amount), unit));
+      }
+      document.body.dataset.addClicks = "0";
+      const add = h("button", { class: "add-notif", text: "Add notification", onclick: (e) => {
+        e.stopPropagation();
+        document.body.dataset.addClicks = String(Number(document.body.dataset.addClicks) + 1);
+        list.append(makeNotificationRow("Notification", 30, "minutes"));
+      } });
+      return h("div", { class: "section", id: "notifications" },
+        h("div", { class: "section-label", text: "Notifications" }), list, add);
     }
 
     function route() {
