@@ -186,8 +186,27 @@
 
     // ---- Full event details page ---------------------------------------------
     function renderEditor({ existing }) {
-      app.replaceChildren(h("div", { role: "main", class: "editor" },
-        h("p", { text: "Event editor (implemented in a later milestone)" })));
+      const params = new URLSearchParams(location.search);
+      const titleValue = params.get("text") ?? (existing ? "Team sync" : "");
+      const calendarValue = params.get("cal") || (existing ? "Family" : DEFAULT_CALENDAR);
+      const title = h("input", { class: "title-input", type: "text", "aria-label": "Title", placeholder: "Add title" });
+      title.value = titleValue;
+      const start = h("input", { class: "time-input", type: "text", "aria-label": "Start time" });
+      start.value = "12:00pm";
+      const end = h("input", { class: "time-input", type: "text", "aria-label": "End time" });
+      end.value = "1:00pm";
+      const picker = makeCombobox("Calendar", CALENDARS, calendarValue);
+      const main = h("div", { role: "main", class: "editor", "data-existing": String(existing) },
+        h("div", { class: "editor-top" },
+          h("button", { class: "icon-btn", "aria-label": "Close", text: "✕", onclick: () => navigate(BASE + "/week") }),
+          title,
+          existing ? h("button", { class: "text-btn", "aria-label": "Delete event", text: "Delete" }) : null,
+          h("button", { class: "filled-btn", text: "Save", onclick: () => navigate(BASE + "/week") })),
+        h("div", { class: "section line" }, h("span", { class: "ico", text: "🕒" }),
+          h("span", { text: "Wed, Dec 9, 2026" }), start, h("span", { text: "to" }), end),
+        h("div", { class: "section" }, h("div", { class: "section-label", text: "Calendar" }), picker),
+        h("div", { class: "section", id: "notifications-slot" }));
+      app.replaceChildren(main);
     }
 
     function route() {
