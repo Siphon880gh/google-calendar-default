@@ -3,9 +3,207 @@
 <head>
   <meta charset="utf-8">
   <title>Google Calendar (test fixture)</title>
+  <!--
+    Local stand-in for calendar.google.com used by the automated tests.
+    It copies the *semantics* of Google Calendar (ARIA roles, labels, visible
+    text), not Google's obfuscated class names.
+    Routes (SPA, history.pushState):
+      .../r/week                -> week grid; click a slot for the quick-create dialog
+      .../r/eventedit           -> full event details page for a NEW event
+      .../r/eventedit/<id>      -> full event details page for an EXISTING event
+    Query params on eventedit: text=<title>, cal=<calendar>.
+  -->
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Roboto, "Google Sans", Arial, sans-serif; color: #1f1f1f; background: #f8fafd; }
+    header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #e3e3e3; }
+    .logo { font-size: 22px; color: #444746; }
+    .logo b { color: #0b57d0; font-weight: 500; }
+    .fixture-tag { margin-left: auto; font-size: 12px; color: #747775; border: 1px dashed #c4c7c5; border-radius: 12px; padding: 2px 10px; }
+    button { font: inherit; cursor: pointer; }
+    .create { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: 0; border-radius: 16px; background: #c2e7ff; color: #001d35; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .grid-wrap { padding: 16px 20px; }
+    .day-title { font-size: 14px; color: #444746; margin: 0 0 8px 64px; }
+    [role="grid"] { background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; overflow: hidden; }
+    .row { display: grid; grid-template-columns: 64px 1fr; border-top: 1px solid #f0f0f0; }
+    .row:first-child { border-top: 0; }
+    .hour { font-size: 11px; color: #70757a; text-align: right; padding: 4px 8px 0 0; }
+    [role="gridcell"] { height: 44px; position: relative; cursor: pointer; }
+    [role="gridcell"]:hover { background: #f1f4f9; }
+    .chip { position: absolute; left: 4px; right: 40%; top: 2px; bottom: 2px; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #fff; background: #039be5; overflow: hidden; }
+    [role="dialog"] { position: fixed; top: 110px; left: 50%; width: 420px; margin-left: -60px; background: #f0f4f9; border-radius: 24px; padding: 16px 20px 18px; box-shadow: 0 4px 8px 3px rgba(0,0,0,.15), 0 1px 3px rgba(0,0,0,.3); }
+    .dialog-top { display: flex; justify-content: flex-end; }
+    .icon-btn { border: 0; background: transparent; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; color: #444746; }
+    .title-input { width: 100%; border: 0; border-bottom: 1px solid #747775; background: transparent; font-size: 22px; padding: 6px 2px; margin: 4px 0 14px; outline: none; }
+    .title-input:focus { border-bottom: 2px solid #0b57d0; }
+    .line { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 14px; color: #1f1f1f; }
+    .line .ico { width: 20px; text-align: center; color: #444746; }
+    .combo { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; background: #fff; border: 1px solid #c4c7c5; min-width: 140px; font-size: 14px; cursor: pointer; }
+    .combo::after { content: "▾"; margin-left: auto; color: #444746; }
+    .combo[aria-expanded="true"] { border-color: #0b57d0; }
+    [role="listbox"] { position: absolute; z-index: 10; list-style: none; margin: 4px 0 0; padding: 6px 0; background: #fff; border-radius: 6px; box-shadow: 0 2px 6px 2px rgba(0,0,0,.15); }
+    [role="option"] { padding: 8px 16px; font-size: 14px; cursor: pointer; }
+    [role="option"]:hover { background: #f1f4f9; }
+    [role="option"][aria-selected="true"] { background: #d3e3fd; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .text-btn { border: 0; background: transparent; color: #0b57d0; padding: 8px 14px; border-radius: 18px; font-weight: 500; }
+    .filled-btn { border: 0; background: #0b57d0; color: #fff; padding: 8px 22px; border-radius: 18px; font-weight: 500; }
+    .editor { max-width: 860px; margin: 0 auto; padding: 18px 24px 40px; background: #fff; min-height: calc(100vh - 57px); }
+    .editor-top { display: flex; align-items: center; gap: 12px; }
+    .editor-top .title-input { flex: 1; margin: 0; }
+    .section { margin-top: 18px; }
+    .section-label { font-size: 12px; color: #444746; margin-bottom: 6px; }
+    .time-input { border: 1px solid #c4c7c5; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; width: 120px; }
+  </style>
 </head>
 <body>
-  <!-- Local stand-in for calendar.google.com. Extended in later milestones. -->
-  <div role="main" id="app">Calendar fixture</div>
+  <header>
+    <span class="logo"><b>Google</b> Calendar</span>
+    <button class="create" id="create-btn" aria-label="Create">＋ Create</button>
+    <span class="fixture-tag">Local test fixture</span>
+  </header>
+  <div id="app"></div>
+
+  <script>
+    const CALENDARS = ["Weng Fei Fung", "Work", "Family", "Gym"];
+    const DEFAULT_CALENDAR = CALENDARS[0];
+    const BASE = "/calendar/u/0/r";
+    const app = document.getElementById("app");
+    let uid = 0;
+
+    function h(tag, attrs, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(attrs || {})) {
+        if (key === "text") node.textContent = value;
+        else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+        else node.setAttribute(key, value);
+      }
+      for (const child of children) if (child != null) node.append(child);
+      return node;
+    }
+
+    // Combobox + listbox, rendered like Google's dropdowns: the listbox lives
+    // at the end of <body> and is referenced through aria-controls.
+    function makeCombobox(label, options, selected, onChange) {
+      const id = "listbox-" + ++uid;
+      const box = h("div", {
+        role: "combobox", "aria-label": label, "aria-haspopup": "listbox",
+        "aria-expanded": "false", "aria-controls": id, tabindex: "0", class: "combo",
+      });
+      const list = h("ul", { role: "listbox", id, "aria-label": label, hidden: "" });
+      function render() {
+        list.replaceChildren(...options.map((name) => h("li", {
+          role: "option", "aria-selected": String(name === box.dataset.value), text: name,
+          onclick: (event) => { event.stopPropagation(); setValue(name); close(); },
+        })));
+      }
+      function setValue(value) {
+        box.dataset.value = value;
+        box.textContent = value;
+        render();
+        if (onChange) onChange(value);
+      }
+      function open() {
+        const rect = box.getBoundingClientRect();
+        list.style.left = rect.left + window.scrollX + "px";
+        list.style.top = rect.bottom + window.scrollY + "px";
+        list.style.minWidth = rect.width + "px";
+        list.hidden = false;
+        box.setAttribute("aria-expanded", "true");
+      }
+      function close() {
+        list.hidden = true;
+        box.setAttribute("aria-expanded", "false");
+      }
+      box.addEventListener("click", (event) => {
+        event.stopPropagation();
+        box.getAttribute("aria-expanded") === "true" ? close() : open();
+      });
+      box.close = close;
+      box.dataset.value = selected;
+      box.textContent = selected;
+      render();
+      document.body.append(list);
+      return box;
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll('[role="combobox"][aria-expanded="true"]').forEach((b) => b.close());
+    });
+
+    function cleanupListboxes() {
+      document.querySelectorAll('body > [role="listbox"]').forEach((l) => l.remove());
+    }
+
+    function closeQuickCreate() {
+      const dialog = document.getElementById("quick-create");
+      if (dialog) dialog.remove();
+      cleanupListboxes();
+    }
+
+    function navigate(path) {
+      history.pushState({}, "", path);
+      route();
+    }
+
+    // ---- Week grid + quick-create popup ------------------------------------
+    function renderGrid() {
+      const hours = ["9 AM", "10 AM", "11 AM", "12 PM", "1 PM", "2 PM", "3 PM", "4 PM"];
+      const grid = h("div", { role: "grid", "aria-label": "Wednesday, December 9, 2026" });
+      for (const hour of hours) {
+        const cell = h("div", {
+          role: "gridcell", "aria-label": "Wednesday, December 9, " + hour,
+          onclick: (event) => { event.stopPropagation(); openQuickCreate(cell, hour); },
+        });
+        grid.append(h("div", { class: "row" }, h("div", { class: "hour", text: hour }), cell));
+      }
+      app.replaceChildren(h("div", { class: "grid-wrap" },
+        h("p", { class: "day-title", text: "Wednesday, December 9" }), grid));
+    }
+
+    function openQuickCreate(cell, hour) {
+      closeQuickCreate();
+      let calendar = DEFAULT_CALENDAR;
+      const title = h("input", { class: "title-input", type: "text", "aria-label": "Add title", placeholder: "Add title" });
+      const picker = makeCombobox("Calendar", CALENDARS, DEFAULT_CALENDAR, (v) => { calendar = v; });
+      const dialog = h("div", { role: "dialog", id: "quick-create", "aria-modal": "false", onclick: (e) => e.stopPropagation() },
+        h("div", { class: "dialog-top" }, h("button", { class: "icon-btn", "aria-label": "Close", text: "✕", onclick: closeQuickCreate })),
+        title,
+        h("div", { class: "line" }, h("span", { class: "ico", text: "🕒" }), h("span", { text: "Wednesday, December 9 · " + hour })),
+        h("div", { class: "line" }, h("span", { class: "ico", text: "📅" }), picker),
+        h("div", { class: "dialog-actions" },
+          h("button", { class: "text-btn", text: "More options", onclick: () => {
+            navigate(BASE + "/eventedit?text=" + encodeURIComponent(title.value) + "&cal=" + encodeURIComponent(calendar));
+          } }),
+          h("button", { class: "filled-btn", text: "Save", onclick: () => {
+            cell.querySelectorAll(".chip").forEach((c) => c.remove());
+            cell.append(h("div", { class: "chip", "data-calendar": calendar, text: (title.value || "(No title)") + " · " + calendar }));
+            closeQuickCreate();
+          } })));
+      document.body.append(dialog);
+      title.focus();
+    }
+
+    // ---- Full event details page ---------------------------------------------
+    function renderEditor({ existing }) {
+      app.replaceChildren(h("div", { role: "main", class: "editor" },
+        h("p", { text: "Event editor (implemented in a later milestone)" })));
+    }
+
+    function route() {
+      closeQuickCreate();
+      const path = location.pathname;
+      if (/\/eventedit\/[^/]+/.test(path)) renderEditor({ existing: true });
+      else if (/\/eventedit\/?$/.test(path)) renderEditor({ existing: false });
+      else renderGrid();
+    }
+
+    document.getElementById("create-btn").addEventListener("click", (event) => {
+      event.stopPropagation();
+      navigate(BASE + "/eventedit");
+    });
+    window.addEventListener("popstate", route);
+    route();
+  </script>
 </body>
 </html>
