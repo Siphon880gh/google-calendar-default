@@ -16,7 +16,10 @@ A node is **unblocked** when every node it depends on is `done`.
 | M5 | Quick-create popup auto-select | M3, M4 | todo | 0 | | |
 | M6 | Full event details page auto-select | M3, M4 | todo | 0 | | |
 | M7 | Robustness & live settings changes | M5, M6 | todo | 0 | | |
-| M8 | README | M7 | todo | 0 | | |
+| M10 | "@time" token parser | M4 | todo | 0 | | E5 |
+| M11 | Add "1 hour before" + "5 minutes before" without duplicates | M10 | todo | 0 | | E5 |
+| M12 | Trigger on title create/rename (full event details page) | M7, M11 | todo | 0 | | E5 |
+| M8 | README | M7, M12 | todo | 0 | | |
 | M9 | Human smoke test on real calendar.google.com | M8 | todo | 0 | | Human checkpoint |
 
 ## Human checkpoint checklist (M9)
@@ -30,6 +33,10 @@ extension loaded in Chrome:
 - [ ] Switch off: Google's normal default calendar.
 - [ ] Unknown calendar name: Google's normal default calendar.
 - [ ] Editing an existing event: its calendar is not changed.
+- [ ] New event on the full page titled with "@12pm": "1 hour before" and "5 minutes before" notifications are added; title and start time unchanged.
+- [ ] Existing event renamed to include "@9am": both notifications are added.
+- [ ] Save from quick-create with "@12pm", then open the event for editing: both notifications are added.
+- [ ] Notifications already present: no duplicates.
 
 ## Attempt log
 
