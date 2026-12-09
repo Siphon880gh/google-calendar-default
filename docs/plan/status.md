@@ -9,7 +9,7 @@ A node is **unblocked** when every node it depends on is `done`.
 
 | Node | Milestone | Depends on | Status | Attempts (max 4) | Commits | Notes |
 |------|-----------|------------|--------|------------------|---------|-------|
-| M1 | Extension scaffold & manifest | none | todo | 0 | | |
+| M1 | Extension scaffold & manifest | none | done | 0 | 80e8aac, 4588d74 | Extension lives in extension/ so Load unpacked skips node_modules |
 | M2 | Automated verification harness | M1 | todo | 0 | | |
 | M3 | Popup: name input, on/off switch, storage | M2 | todo | 0 | | |
 | M4 | Selectors module & name matching | M2 | todo | 0 | | |
