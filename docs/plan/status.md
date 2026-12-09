@@ -10,7 +10,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | Node | Milestone | Depends on | Status | Attempts (max 4) | Commits | Notes |
 |------|-----------|------------|--------|------------------|---------|-------|
 | M1 | Extension scaffold & manifest | none | done | 0 | 80e8aac, 4588d74 | Extension lives in extension/ so Load unpacked skips node_modules |
-| M2 | Automated verification harness | M1 | todo | 0 | | |
+| M2 | Automated verification harness | M1 | done | 1 | a0b95dd, d97d20c | Extension id via no-op service worker; one fail: node --test needed a glob |
 | M3 | Popup: name input, on/off switch, storage | M2 | todo | 0 | | |
 | M4 | Selectors module & name matching | M2 | todo | 0 | | |
 | M5 | Quick-create popup auto-select | M3, M4 | todo | 0 | | |
@@ -42,3 +42,4 @@ extension loaded in Chrome:
 
 Append one line per failed attempt: `YYYY-MM-DD HH:MM PT | node | attempt n/4 | what failed`.
 
+2026-12-09 01:40 PT | M2 | attempt 1/4 | node --test with a bare directory path found no tests; switched to a glob
