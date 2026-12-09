@@ -54,3 +54,13 @@ test("getTimeToken returns a normalised token, or null", () => {
   assert.equal(getTimeToken("no token"), null);
   assert.equal(getTimeToken(undefined), null);
 });
+
+test("getTokenMinutes gives minutes after midnight", () => {
+  const { getTokenMinutes } = require("../../extension/src/content/time-token.js");
+  assert.equal(getTokenMinutes("Team @11am"), 660);
+  assert.equal(getTokenMinutes("@12am"), 0);
+  assert.equal(getTokenMinutes("@12pm"), 720);
+  assert.equal(getTokenMinutes("Dentist @3:15 PM"), 915);
+  assert.equal(getTokenMinutes("@12:30am"), 30);
+  assert.equal(getTokenMinutes("no token"), null);
+});

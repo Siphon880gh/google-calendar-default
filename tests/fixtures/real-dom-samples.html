@@ -59,3 +59,33 @@
 <div role="list" aria-label="Other calendars">
   <li role="listitem"><input type="checkbox" aria-label="Holidays" checked><div data-text="Holidays"><span>Holidays</span></div></li>
 </div>
+
+<!-- ===== All-day events (captured 2026-12-09 from an unsaved all-day edit page) =====
+     With "All day" checked, notification rows are "N days/weeks before at <time>",
+     not minutes/hours. Rows carry data-is-all-day="true"; the li aria-label can lag
+     behind the inputs (e.g. "The day before at 9am" for 1 day, "10 days before at 9am"),
+     so read the inputs. data-time-value is not the offset. -->
+<input type="checkbox" aria-label="All day" checked>
+<ul aria-label="Notifications">
+  <li data-index="0" data-is-all-day="true" aria-label="The day before at 9am">
+    <div role="combobox" aria-label="Notification method" aria-haspopup="listbox" aria-controls="m1"><span>Notification</span></div>
+    <ul role="listbox" id="m1" aria-label="Notification method">
+      <li role="option" data-value="1"><span>Email</span></li>
+      <li role="option" aria-selected="true" aria-label="Notification" data-value="3"><span>Notification</span></li>
+    </ul>
+    <input type="number" value="1" aria-label="Days in advance for notification" min="0">
+    <div role="combobox" aria-label="Unit of time selection" aria-haspopup="listbox" aria-controls="u1"><span>days</span></div>
+    <ul role="listbox" id="u1" aria-label="Unit of time selection">
+      <li role="option" aria-selected="true" data-value="86400"><span>days</span></li>
+      <li role="option" data-value="604800"><span>weeks</span></li>
+    </ul>
+    <span>before at</span>
+    <!-- a text input that is itself role=combobox; its listbox has 48 half-hour options -->
+    <input type="text" role="combobox" value="9:00am" aria-label="Time of day" placeholder="hh:mm"
+           aria-autocomplete="list" aria-controls="t1" aria-haspopup="true" aria-expanded="false" autocomplete="off">
+    <div role="listbox" id="t1">
+      <div role="option">12:00am</div><div role="option">12:30am</div><div role="option">1:00am</div><!-- ... every 30 minutes ... -->
+    </div>
+    <button aria-label="Remove notification"></button>
+  </li>
+</ul>

@@ -196,33 +196,64 @@
     );
   }
 
+  // All-day rows end with "before at [Time of day]": a text input that is
+  // itself a role=combobox (verified live 2026-12-09).
+  const TIME_OF_DAY = 'input[aria-label="Time of day"], input[placeholder="hh:mm"]';
+
+  function getRowTimeInput(row) {
+    return row ? row.querySelector(TIME_OF_DAY) : null;
+  }
+
   function rowPickers(row) {
-    return [...row.querySelectorAll(PICKER_CANDIDATES)];
+    return [...row.querySelectorAll(PICKER_CANDIDATES)].filter((p) => !p.matches(TIME_OF_DAY));
   }
 
   // Controls inside one notification row, identified by the values they show.
   function getNotificationRowControls(row) {
-    if (!row) return { method: null, amount: null, unit: null };
+    if (!row) return { method: null, amount: null, unit: null, time: null };
     const pickers = rowPickers(row);
+    const amount = [...row.querySelectorAll('input[type="number"], input[inputmode="numeric"], input[type="text"]')].find(
+      (i) => !i.matches(TIME_OF_DAY)
+    );
     return {
       method: pickers.find((p) => METHOD_VALUES.test(getPickerValueText(p))) || null,
-      amount: row.querySelector('input[type="number"], input[inputmode="numeric"], input[type="text"]'),
+      amount: amount || null,
       unit: pickers.find((p) => UNIT_VALUES.test(getPickerValueText(p))) || null,
+      time: getRowTimeInput(row),
     };
   }
 
   // { method, amount, unit, label, text }. label is the row's aria-label,
   // which real Calendar keeps in sync (e.g. "1 hour before").
   function readNotificationRow(row) {
-    const { method, amount, unit } = getNotificationRowControls(row);
+    const { method, amount, unit, time } = getNotificationRowControls(row);
     const value = amount ? parseInt(amount.value, 10) : NaN;
     return {
+      time: time ? (time.value || "").trim() : null, // all-day rows: "9:00am"
       method: method ? getPickerValueText(method).toLowerCase() : null,
       amount: Number.isFinite(value) ? value : null,
       unit: unit ? getPickerValueText(unit).toLowerCase() : null,
       label: (row.getAttribute("aria-label") || "").trim(),
       text: text(row),
     };
+  }
+
+  // ---- All-day events --------------------------------------------------------
+
+  function findAllDayCheckbox(editor) {
+    if (!editor) return null;
+    for (const el of editor.querySelectorAll('input[type="checkbox"], [role="checkbox"], [role="switch"]')) {
+      if (/^all[- ]day$/i.test(accessibleName(el))) return el;
+    }
+    return null;
+  }
+
+  // All-day events: the "All day" box is ticked, or a row has "before at [time]".
+  function isAllDayEditor(editor) {
+    if (!editor) return false;
+    const box = findAllDayCheckbox(editor);
+    if (box && (box.checked === true || box.getAttribute("aria-checked") === "true")) return true;
+    return getNotificationRows(editor).some((row) => !!getRowTimeInput(row));
   }
 
   // ---- Left sidebar calendar lists ------------------------------------------
@@ -302,6 +333,9 @@
     getNotificationRows,
     getNotificationRemoveButton,
     getNotificationRowControls,
+    getRowTimeInput,
+    findAllDayCheckbox,
+    isAllDayEditor,
     readNotificationRow,
     findSidebarCalendarLists,
     getSidebarCalendarNames,
