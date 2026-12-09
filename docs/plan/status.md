@@ -25,6 +25,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | M14 | Live-DOM fixes: quick-create collapsed calendar row; real `<ul>/<li>` notification rows | M13 | done | 0 | 6b48ebc, 8e94fd4, ff8c333 | Verified live via AppleScript in Google Chrome (manual steps for quick-create → PERSONAL). Committed code not yet re-checked live |
 | M15 | Configurable @time notifications (popup list, defaults 1 hour + 10 minutes) | M11, M14 | done | 0 | 78e29ab, 524287d, c90ed75 | Stored as `atTimeNotifications` in chrome.storage.local; missing key = defaults |
 | M16 | @time sync on existing events: detect existing notifications, keep configured ones, remove the rest (email left alone) | M15 | done | 0 |  | Real existing-event DOM NOT inspected (no event-edit tab was open); built on best understanding: waits for rows to settle, reads inputs, then aria-label, then text. Needs a live check by Weng |
+| M17 | All-day @time notifications (days before at a clock time), sync on title blur, form lock | M16 | done | 0 |  | Real all-day rows inspected live (read-only). Typing a non-half-hour time (10:50am) into "Time of day", and 0 days, are NOT verified live: needs Weng's check |
 
 ## Human checkpoint checklist (M9)
 
