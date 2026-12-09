@@ -12,7 +12,16 @@
     return typeof title === "string" && TIME_TOKEN.test(title);
   }
 
-  const api = { hasTimeToken, TIME_TOKEN };
+  // The token text, lower-cased without spaces ("@3:15pm"), or null. Used to
+  // notice when the user changes the token (e.g. @12pm -> @1pm).
+  function getTimeToken(title) {
+    if (typeof title !== "string") return null;
+    const m = title.match(TIME_TOKEN);
+    if (!m) return null;
+    return m[0].slice(m[0].indexOf("@")).replace(/\s/g, "").toLowerCase();
+  }
+
+  const api = { hasTimeToken, getTimeToken, TIME_TOKEN };
   GCD.timeToken = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);

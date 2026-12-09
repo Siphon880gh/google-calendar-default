@@ -44,3 +44,13 @@ for (const title of yes) {
 for (const title of no) {
   test(`no token: ${JSON.stringify(title)}`, () => assert.equal(hasTimeToken(title), false));
 }
+
+test("getTimeToken returns a normalised token, or null", () => {
+  const { getTimeToken } = require("../../extension/src/content/time-token.js");
+  assert.equal(getTimeToken("Lunch @12pm with Sam"), "@12pm");
+  assert.equal(getTimeToken("Dentist @3:15 PM"), "@3:15pm");
+  assert.equal(getTimeToken("A @9am B @3pm"), "@9am");
+  assert.equal(getTimeToken("me@12pm.com"), null);
+  assert.equal(getTimeToken("no token"), null);
+  assert.equal(getTimeToken(undefined), null);
+});
