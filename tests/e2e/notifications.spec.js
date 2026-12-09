@@ -28,11 +28,11 @@ const ensure = (page) =>
 test("none of the targets present: both are added", async ({ page }) => {
   await page.goto(NEW_EVENT_URL);
   await loadModules(page);
-  expect(await ensure(page)).toEqual([60, 5]);
+  expect(await ensure(page)).toEqual([60, 10]);
   expect(await readRows(page)).toEqual([
     "Notification 30 minutes",
     "Notification 1 hours",
-    "Notification 5 minutes",
+    "Notification 10 minutes",
   ]);
   expect(await addClicks(page)).toBe(2);
   expect(page.pageErrors).toEqual([]);
@@ -41,13 +41,13 @@ test("none of the targets present: both are added", async ({ page }) => {
 test("one present: only the missing one is added", async ({ page }) => {
   await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-1-hours`);
   await loadModules(page);
-  expect(await ensure(page)).toEqual([5]);
-  expect(await readRows(page)).toEqual(["Notification 1 hours", "Notification 5 minutes"]);
+  expect(await ensure(page)).toEqual([10]);
+  expect(await readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
   expect(await addClicks(page)).toBe(1);
 });
 
 test("both present (60 minutes counts as 1 hour): nothing added, no clicks", async ({ page }) => {
-  await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-5-minutes,notification-60-minutes`);
+  await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-10-minutes,notification-60-minutes`);
   await loadModules(page);
   expect(await ensure(page)).toEqual([]);
   expect(await readRows(page)).toHaveLength(2);
@@ -57,8 +57,8 @@ test("both present (60 minutes counts as 1 hour): nothing added, no clicks", asy
 test("email notifications do not count", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=email-1-hours`);
   await loadModules(page);
-  expect(await ensure(page)).toEqual([60, 5]);
-  expect(await readRows(page)).toEqual(["Email 1 hours", "Notification 1 hours", "Notification 5 minutes"]);
+  expect(await ensure(page)).toEqual([60, 10]);
+  expect(await readRows(page)).toEqual(["Email 1 hours", "Notification 1 hours", "Notification 10 minutes"]);
 });
 
 test("running twice still leaves exactly one of each", async ({ page }) => {
@@ -66,6 +66,6 @@ test("running twice still leaves exactly one of each", async ({ page }) => {
   await loadModules(page);
   await ensure(page);
   expect(await ensure(page)).toEqual([]);
-  expect(await readRows(page)).toEqual(["Notification 1 hours", "Notification 5 minutes"]);
+  expect(await readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
   expect(await addClicks(page)).toBe(2);
 });

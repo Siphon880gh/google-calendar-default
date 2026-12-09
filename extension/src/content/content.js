@@ -9,6 +9,7 @@
   const TITLE_DEBOUNCE_MS = 300;
 
   let settings = { ...GCD.settings.DEFAULTS };
+  let atTimeNotifications = null; // [{ amount, unit }] from storage; null = defaults
   let ready = false;
   let scanTimer = null;
   let scanning = false;
@@ -49,7 +50,7 @@
     if (state.done || state.busy) return;
     state.busy = true;
     try {
-      await GCD.notifications.ensureAtTimeNotifications(editor);
+      await GCD.notifications.ensureAtTimeNotifications(editor, atTimeNotifications);
       state.done = true;
     } finally {
       state.busy = false;
@@ -122,7 +123,16 @@
     scheduleScan();
   });
 
-  GCD.settings.getSettings().then((loaded) => {
+  // Changes to the configured @time notifications apply to open tabs too.
+  GCD.settings.onStorageChanged((keys) => {
+    if (keys.includes(GCD.settings.KEYS.atTimeNotifications)) loadAtTimeNotifications();
+  });
+
+  async function loadAtTimeNotifications() {
+    atTimeNotifications = await GCD.settings.getAtTimeNotifications();
+  }
+
+  Promise.all([GCD.settings.getSettings(), loadAtTimeNotifications()]).then(([loaded]) => {
     settings = loaded;
     ready = true;
     scan();

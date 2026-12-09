@@ -1,5 +1,5 @@
 // "@time" titles on the full event details page get "1 hour before" and
-// "5 minutes before" notifications (fixture-based, real extension enabled).
+// "10 minutes before" notifications (fixture-based, real extension enabled).
 const { test, expect, CALENDAR_URL, NEW_EVENT_URL, EXISTING_EVENT_URL } = require("./helpers");
 
 async function readRows(page) {
@@ -12,7 +12,7 @@ async function readRows(page) {
 }
 const addClicks = (page) => page.evaluate(() => Number(document.body.dataset.addClicks || 0));
 const title = (page) => page.getByRole("main").getByRole("textbox", { name: "Title" });
-const BOTH = ["Notification 30 minutes", "Notification 1 hours", "Notification 5 minutes"];
+const BOTH = ["Notification 30 minutes", "Notification 1 hours", "Notification 10 minutes"];
 
 test.beforeEach(async ({ setSettings }) => {
   await setSettings({ enabled: true, preferredCalendarName: "Work" });
@@ -42,7 +42,7 @@ test("existing event: renaming to include '@9am' adds both notifications", async
 
 test("existing event already titled with '@3:15 pm' gets them when opened", async ({ page }) => {
   await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("Dentist @3:15 pm")}&notifs=none`);
-  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 5 minutes"]);
+  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
 });
 
 test("quick-create with '@12pm' then More options adds them on the details page", async ({ page }) => {
@@ -82,20 +82,45 @@ test("switch off adds nothing", async ({ page, setSettings }) => {
 });
 
 test("existing target notifications are not duplicated", async ({ page }) => {
-  await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-60-minutes,notification-5-minutes`);
+  await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-60-minutes,notification-10-minutes`);
   await title(page).fill("Standup @10am");
   await page.waitForTimeout(800);
   expect(await addClicks(page)).toBe(0);
-  expect(await readRows(page)).toEqual(["Notification 60 minutes", "Notification 5 minutes"]);
+  expect(await readRows(page)).toEqual(["Notification 60 minutes", "Notification 10 minutes"]);
 });
 
 test("a notification the user removes is not re-added while editing", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
   await title(page).fill("Call @9am");
-  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 5 minutes"]);
+  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
   await page.getByRole("button", { name: "Remove notification" }).last().click();
   await title(page).fill("Call @9am with Sam");
   await page.waitForTimeout(800);
   expect(await readRows(page)).toEqual(["Notification 1 hours"]);
   expect(await addClicks(page)).toBe(2);
+});
+
+test("configured list: 1 hour and 30 minutes before are added", async ({ page, setSettings }) => {
+  await setSettings({ atTimeNotifications: [{ amount: 1, unit: "hours" }, { amount: 30, unit: "minutes" }] });
+  await page.goto(`${NEW_EVENT_URL}?notifs=none`);
+  await title(page).fill("Lunch @12pm");
+  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 30 minutes"]);
+  expect(await addClicks(page)).toBe(2);
+});
+
+test("configured list: an existing matching notification is not duplicated", async ({ page, setSettings }) => {
+  await setSettings({ atTimeNotifications: [{ amount: 30, unit: "minutes" }, { amount: 2, unit: "hours" }] });
+  await page.goto(`${NEW_EVENT_URL}?notifs=notification-120-minutes`);
+  await title(page).fill("Lunch @12pm");
+  await expect.poll(() => readRows(page)).toEqual(["Notification 120 minutes", "Notification 30 minutes"]);
+  expect(await addClicks(page)).toBe(1);
+});
+
+test("empty configured list: nothing is added", async ({ page, setSettings }) => {
+  await setSettings({ atTimeNotifications: [] });
+  await page.goto(`${NEW_EVENT_URL}?notifs=none`);
+  await title(page).fill("Lunch @12pm");
+  await page.waitForTimeout(900);
+  expect(await addClicks(page)).toBe(0);
+  expect(await readRows(page)).toEqual([]);
 });

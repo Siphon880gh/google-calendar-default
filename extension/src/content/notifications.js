@@ -1,16 +1,35 @@
-// "@time" notifications: make sure an event has a "1 hour before" and a
-// "5 minutes before" notification, using Google Calendar's "Add notification".
+// "@time" notifications: make sure an event has the configured notifications
+// (default "1 hour before" and "10 minutes before"), using Google Calendar's
+// "Add notification".
 (function (root) {
   const GCD = (root.GCD = root.GCD || {});
   const LOG_PREFIX = "[Google Calendar Default]";
 
   const UNIT_MINUTES = { minute: 1, hour: 60, day: 1440, week: 10080 };
 
-  // Target notifications: minutes before, plus how to enter them in the UI.
+  // Default targets, used when the caller passes no configured list.
   const TARGETS = Object.freeze([
     Object.freeze({ minutes: 60, amount: 1, unit: "hours" }),
-    Object.freeze({ minutes: 5, amount: 5, unit: "minutes" }),
+    Object.freeze({ minutes: 10, amount: 10, unit: "minutes" }),
   ]);
+
+  // Configured list ([{ amount, unit }], as stored by settings) -> targets with
+  // minutes. Invalid entries and duplicates are dropped; null/undefined or a
+  // non-list means the defaults. An empty list means no notifications.
+  function toTargets(list) {
+    if (!Array.isArray(list)) return [...TARGETS];
+    const out = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const amount = Number(item.amount);
+      const unit = singularUnit(item.unit);
+      if (!Number.isInteger(amount) || amount < 1 || (unit !== "minute" && unit !== "hour")) continue;
+      const minutes = toMinutes(amount, unit);
+      if (out.some((t) => t.minutes === minutes)) continue;
+      out.push({ minutes, amount, unit: unit + "s" });
+    }
+    return out;
+  }
 
   function singularUnit(unit) {
     if (typeof unit !== "string") return null;
@@ -42,15 +61,16 @@
     return { method, minutes };
   }
 
-  // Which TARGETS are not yet present as "Notification" (not email) rows.
-  function missingTargets(rows) {
+  // Which of `targets` (default TARGETS) are not yet present as "Notification"
+  // (not email) rows.
+  function missingTargets(rows, targets = TARGETS) {
     const have = new Set(
       (rows || [])
         .map(rowInfo)
         .filter((r) => r.method === "notification" && r.minutes != null)
         .map((r) => r.minutes)
     );
-    return TARGETS.filter((t) => !have.has(t.minutes));
+    return targets.filter((t) => !have.has(t.minutes));
   }
 
   async function choosePickerOption(picker, wanted, normalize) {
@@ -80,14 +100,15 @@
     return info.method === "notification" && info.minutes === target.minutes;
   }
 
-  // Adds whichever of the two target notifications are missing. Returns the
+  // Adds whichever of the configured (or default) target notifications are
+  // missing. `configured` is the stored [{ amount, unit }] list. Returns the
   // list of minutes added. Never removes or edits existing notifications.
-  async function ensureAtTimeNotifications(editor) {
+  async function ensureAtTimeNotifications(editor, configured) {
     const { selectors, actions } = GCD;
     const added = [];
     if (!editor) return added;
     const rows = selectors.getNotificationRows(editor).map(selectors.readNotificationRow);
-    for (const target of missingTargets(rows)) {
+    for (const target of missingTargets(rows, toTargets(configured))) {
       const button = selectors.findAddNotificationButton(editor);
       if (!button) {
         console.warn(`${LOG_PREFIX} Could not find "Add notification".`);
@@ -109,7 +130,7 @@
     return added;
   }
 
-  const api = { TARGETS, singularUnit, toMinutes, parseNotificationText, rowInfo, missingTargets, ensureAtTimeNotifications };
+  const api = { TARGETS, toTargets, singularUnit, toMinutes, parseNotificationText, rowInfo, missingTargets, ensureAtTimeNotifications };
   GCD.notifications = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);
