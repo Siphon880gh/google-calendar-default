@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Google Calendar Default",
+  "version": "0.1.0",
+  "description": "Pre-selects your preferred calendar for new Google Calendar events, and adds notifications for @time titles.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Google Calendar Default",
+    "default_popup": "src/popup/popup.html"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://calendar.google.com/*"],
+      "js": [
+        "src/shared/settings.js",
+        "src/content/matcher.js",
+        "src/content/time-token.js",
+        "src/content/selectors.js",
+        "src/content/actions.js",
+        "src/content/apply.js",
+        "src/content/notifications.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
