@@ -2,12 +2,18 @@
 // Stored in chrome.storage.local:
 //   preferredCalendarName: string  (calendar to pre-select for new events)
 //   enabled: boolean               (master on/off switch for the extension)
+//   knownCalendars: string[]       (names read from Calendar's left sidebar)
+//   knownCalendarsUpdatedAt: number (ms timestamp of the last sidebar read)
+//   lastError: { type, name, at }  (e.g. type "no-such-calendar")
 (function (root) {
   const GCD = (root.GCD = root.GCD || {});
 
   const KEYS = Object.freeze({
     preferredCalendarName: "preferredCalendarName",
     enabled: "enabled",
+    knownCalendars: "knownCalendars",
+    knownCalendarsUpdatedAt: "knownCalendarsUpdatedAt",
+    lastError: "lastError",
   });
 
   const DEFAULTS = Object.freeze({
@@ -56,7 +62,55 @@
     return () => onChanged.removeListener(listener);
   }
 
-  const api = { KEYS, DEFAULTS, normalizeSettings, getSettings, saveSettings, onSettingsChanged };
+  const cleanNames = (list) => {
+    const out = [];
+    for (const n of Array.isArray(list) ? list : []) {
+      if (typeof n !== "string") continue;
+      const v = n.replace(/\s+/g, " ").trim();
+      if (v && !out.some((o) => o.toLowerCase() === v.toLowerCase())) out.push(v);
+    }
+    return out;
+  };
+
+  // { seen: boolean, names: string[], updatedAt: number | null }
+  async function getKnownCalendars(area = defaultArea()) {
+    const raw = area ? await area.get([KEYS.knownCalendars, KEYS.knownCalendarsUpdatedAt]) : {};
+    const updatedAt = typeof raw[KEYS.knownCalendarsUpdatedAt] === "number" ? raw[KEYS.knownCalendarsUpdatedAt] : null;
+    return { seen: updatedAt !== null, names: cleanNames(raw[KEYS.knownCalendars]), updatedAt };
+  }
+
+  // Save the sidebar names; skips the write when nothing changed.
+  async function saveKnownCalendars(names, area = defaultArea(), now = Date.now()) {
+    const next = cleanNames(names);
+    if (!next.length) return false; // nothing visible: keep the last known list
+    const current = await getKnownCalendars(area);
+    if (current.seen && JSON.stringify(current.names) === JSON.stringify(next)) return false;
+    if (area) await area.set({ [KEYS.knownCalendars]: next, [KEYS.knownCalendarsUpdatedAt]: now });
+    return true;
+  }
+
+  async function getLastError(area = defaultArea()) {
+    const raw = area ? await area.get([KEYS.lastError]) : {};
+    return raw[KEYS.lastError] || null;
+  }
+
+  async function setLastError(error, area = defaultArea(), now = Date.now()) {
+    if (!area) return;
+    await area.set({ [KEYS.lastError]: error ? { ...error, at: now } : null });
+  }
+
+  // Listen to any local storage change; callback gets the changed keys.
+  function onStorageChanged(callback, events) {
+    const onChanged = events || (root.chrome && root.chrome.storage && root.chrome.storage.onChanged);
+    if (!onChanged) return () => {};
+    const listener = (changes, areaName) => {
+      if (areaName === "local") callback(Object.keys(changes));
+    };
+    onChanged.addListener(listener);
+    return () => onChanged.removeListener(listener);
+  }
+
+  const api = { KEYS, DEFAULTS, normalizeSettings, getSettings, saveSettings, onSettingsChanged, onStorageChanged, getKnownCalendars, saveKnownCalendars, getLastError, setLastError };
   GCD.settings = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);
