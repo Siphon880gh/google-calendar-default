@@ -24,6 +24,7 @@ bumped afterwards.
 | E3 | Default calendar selection (content script) | M4, M5, M6, M7 |
 | E4 | Documentation & real-world sign-off | M8, M9 |
 | E5 | "@time" notifications | M10, M11, M12 |
+| E6 | Popup help & "no such calendar" warning (added 2026-12-09) | M13 |
 
 ## Dependency graph (summary)
 
@@ -283,3 +284,25 @@ Acceptance criteria (checked by Weng):
 
 If the real DOM differs from fixtures, the fix goes only in
 `src/content/selectors.js` (and fixtures are updated to mirror reality).
+
+## E6: Popup help & "no such calendar" warning (added 2026-12-09)
+
+Requested by Weng after the M9 real-site smoke test failed (the real quick-create
+dialog has no "Calendar"-labelled dropdown).
+
+### M13: "It's not working?" help panel and no-such-calendar warning
+
+- Popup: an "It's not working?" link toggles an inline troubleshooting panel
+  (Load unpacked → `extension` folder; reload the extension then refresh the
+  Calendar tab; switch on; name exactly as in the sidebar; calendar.google.com,
+  new events only; @time notifications on the full event details page).
+- Content script: reads calendar names from the left sidebar ("My calendars",
+  "Other calendars") via `selectors.js` and saves `knownCalendars` +
+  `knownCalendarsUpdatedAt` to `chrome.storage.local` when they change.
+- Popup: compares the typed name (matcher normalization). No match →
+  `No calendar named "X" found.` + list found. Not seen yet →
+  "Open Google Calendar once so the extension can see your calendars."
+- Auto-select failure on the page keeps the console warning and saves
+  `lastError` ({ type: "no-such-calendar", name, calendars, at }); a success
+  clears it. The popup shows a recent `lastError` for the current name.
+- Sidebar selectors are a best guess until the live-DOM pass.

@@ -21,6 +21,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | M12 | Trigger on title create/rename (full event details page) | M7, M11 | done | 0 | 4324a96, cedabea | E5 |
 | M8 | README | M7, M12 | done | 0 | 8383fbc, 807b4ee, b5f751f | Screenshots from fixtures via npm run screenshots; REPO_NAME = google-calendar-default |
 | M9 | Human smoke test on real calendar.google.com | M8 | needs_human | 0 |  | Human checkpoint: load extension/ unpacked and run the checklist below |
+| M13 | Popup "It's not working?" help + no-such-calendar warning | M3, M7 | done | 0 |  | E6. M9 failed on the real site: quick-create has no "Calendar" dropdown; live-DOM fix pending |
 
 ## Human checkpoint checklist (M9)
 
