@@ -12,7 +12,8 @@ obfuscated DOM.
 2. Set M9 to `needs_human` in `docs/plan/status.md` and commit that update.
 3. Stop and give Weng the checklist below, plus load instructions:
    `chrome://extensions` → Developer mode → Load unpacked → select
-   `/Users/wengffung/dev/web/ce/gcaldefault`.
+   `/Users/wengffung/dev/web/ce/gcaldefault/extension` (the folder with
+   `manifest.json`; the repo root also holds node_modules, which Chrome rejects).
 
 ## Checklist for Weng (signed in to calendar.google.com)
 - [ ] Popup saves the preferred calendar name and the on/off switch.
@@ -27,7 +28,7 @@ obfuscated DOM.
 - [ ] Notifications already present: no duplicates.
 
 ## If something fails
-Fix selectors only in `src/content/selectors.js`, update fixtures to mirror the
+Fix selectors only in `extension/src/content/selectors.js`, update fixtures to mirror the
 real markup, rerun `npm test`, commit, and ask Weng to re-check.
 
 ## Finish up (only when Weng asks)
