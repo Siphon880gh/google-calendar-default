@@ -34,12 +34,30 @@
   const PICKER_CANDIDATES = '[role="combobox"], [aria-haspopup="listbox"]';
   const CALENDAR_NAME = /\bcalendar\b/i;
 
+  // The "Calendar" combobox, visible or not. Real quick-create (verified
+  // 2026-12-09) keeps it in a hidden section until the calendar row is
+  // clicked, so hidden pickers count; visible ones and an exact "Calendar"
+  // name are preferred.
   function findCalendarPicker(container) {
     if (!container) return null;
-    for (const el of container.querySelectorAll(PICKER_CANDIDATES)) {
-      if (CALENDAR_NAME.test(accessibleName(el)) && isVisible(el)) return el;
-    }
-    return null;
+    const found = [...container.querySelectorAll(PICKER_CANDIDATES)].filter((el) =>
+      CALENDAR_NAME.test(accessibleName(el))
+    );
+    const score = (el) => (isVisible(el) ? 2 : 0) + (/^calendar$/i.test(accessibleName(el)) ? 1 : 0);
+    found.sort((a, b) => score(b) - score(a));
+    return found[0] || null;
+  }
+
+  // Quick-create's collapsed calendar row:
+  //   <button aria-expanded="false" aria-controls="..."><span data-key="calendar">NAME</span>...
+  function findCalendarSummary(container) {
+    if (!container) return null;
+    const name = container.querySelector('[data-key="calendar"]');
+    return name ? name.closest('button, [role="button"]') : null;
+  }
+
+  function getCalendarSummaryText(container) {
+    return text(container && container.querySelector('[data-key="calendar"]'));
   }
 
   function isPickerOpen(picker) {
@@ -90,10 +108,12 @@
     return null;
   }
 
-  // Quick-create popup: a visible dialog with an event title field and a calendar picker.
+  // Quick-create popup: a visible dialog with an event title field and a
+  // calendar picker (possibly hidden) or the collapsed calendar row.
   function findQuickCreateDialog(doc) {
     for (const dialog of doc.querySelectorAll('[role="dialog"]')) {
-      if (isVisible(dialog) && findTitleInput(dialog) && findCalendarPicker(dialog)) return dialog;
+      if (!isVisible(dialog) || !findTitleInput(dialog)) continue;
+      if (findCalendarPicker(dialog) || findCalendarSummary(dialog)) return dialog;
     }
     return null;
   }
@@ -252,6 +272,8 @@
     accessibleName,
     isVisible,
     findCalendarPicker,
+    findCalendarSummary,
+    getCalendarSummaryText,
     isPickerOpen,
     listboxForPicker,
     getPickerOptions,

@@ -27,8 +27,9 @@
     if (!matcher.normalizeName(wanted)) return "no-name";
     if (container.hasAttribute(MARKER)) return "already-handled";
 
-    const picker = selectors.findCalendarPicker(container);
-    if (!picker) return "no-picker"; // not rendered yet; try again on next scan
+    let picker = selectors.findCalendarPicker(container);
+    const summary = selectors.findCalendarSummary(container);
+    if (!picker && !summary) return "no-picker"; // not rendered yet; try again on next scan
 
     container.setAttribute(MARKER, "pending");
     const finish = (state) => {
@@ -36,7 +37,21 @@
       return state;
     };
 
-    if (matcher.namesEqual(selectors.getPickerValueText(picker), wanted)) return finish("done");
+    const current = picker ? selectors.getPickerValueText(picker) : selectors.getCalendarSummaryText(container);
+    if (matcher.namesEqual(current, wanted)) return finish("done");
+
+    // Real quick-create: the picker is hidden behind a collapsed calendar row.
+    if (!picker || !selectors.isVisible(picker)) {
+      if (summary && selectors.isVisible(summary)) actions.userClick(summary);
+      picker = await actions.waitFor(() => {
+        const p = selectors.findCalendarPicker(container);
+        return p && selectors.isVisible(p) ? p : null;
+      });
+      if (!picker) {
+        console.warn(`${LOG_PREFIX} Could not open the calendar picker; leaving the default calendar.`);
+        return finish("no-picker");
+      }
+    }
 
     let openedByUs = false;
     if (!selectors.isPickerOpen(picker)) {

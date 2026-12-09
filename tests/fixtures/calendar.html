@@ -16,6 +16,13 @@
       notifs=<method-amount-unit,...> (e.g. notification-1-hours) or "none".
       Default notifications: one "Notification 30 minutes" row.
     body[data-add-clicks] counts clicks on "Add notification".
+    Structure mirrors the real Calendar DOM captured on 2026-12-09
+    (samples: tests/fixtures/real-dom-samples.html):
+      - quick-create: the calendar row is a collapsed summary
+        <button aria-expanded="false" aria-controls=...><span data-key="calendar">NAME</span>...;
+        the "Calendar" combobox lives in a hidden section until the row is clicked.
+      - notifications: <ul aria-label="Notifications"> of <li aria-label="N unit before">,
+        number input "Minutes in advance for notification", combobox "Unit of time selection".
   -->
   <style>
     * { box-sizing: border-box; }
@@ -65,6 +72,9 @@
     .layout { display: flex; }
     .sidebar { width: 220px; flex: none; padding: 12px 8px 12px 16px; font-size: 13px; }
     .cal-heading { font-size: 14px; font-weight: 500; margin: 12px 0 6px; }
+    .cal-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: transparent; padding: 4px 0; text-align: left; font-size: 14px; color: #1f1f1f; }
+    .cal-summary ul { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 12px; color: #444746; }
+    .cal-summary li + li::before { content: "• "; }
     .notif-list { list-style: none; margin: 0; padding: 0; }
     .sidebar [role="listitem"] { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
     .sidebar input[type="checkbox"] { width: 16px; height: 16px; }
@@ -212,12 +222,21 @@
       closeQuickCreate();
       let calendar = DEFAULT_CALENDAR;
       const title = h("input", { class: "title-input", type: "text", "aria-label": "Add title", placeholder: "Add title" });
-      const picker = makeCombobox("Calendar", CALENDARS, DEFAULT_CALENDAR, (v) => { calendar = v; });
-      const dialog = h("div", { role: "dialog", id: "quick-create", "aria-modal": "false", onclick: (e) => e.stopPropagation() },
+      const summaryName = h("span", { "data-key": "calendar", text: DEFAULT_CALENDAR });
+      const picker = makeCombobox("Calendar", CALENDARS, DEFAULT_CALENDAR, (v) => { calendar = v; summaryName.textContent = v; });
+      const detailsId = "qc-details-" + ++uid;
+      const details = h("div", { id: detailsId, class: "line", style: "display:none" }, h("span", { class: "ico", text: "📅" }), picker,
+        h("button", { class: "icon-btn", "aria-label": "Calendar color, event color", "aria-haspopup": "menu", text: "●" }));
+      const summary = h("button", { type: "button", class: "cal-summary", "aria-expanded": "false", "aria-controls": detailsId,
+        onclick: () => { details.style.display = ""; summary.style.display = "none"; } },
+        summaryName,
+        h("ul", {}, h("li", { text: "Busy" }), h("li", { text: "Default visibility" }), h("li", { text: "Notify 30 minutes before" })));
+      const dialog = h("div", { role: "dialog", id: "quick-create", "aria-modal": "true", onclick: (e) => e.stopPropagation() },
         h("div", { class: "dialog-top" }, h("button", { class: "icon-btn", "aria-label": "Close", text: "✕", onclick: closeQuickCreate })),
         title,
         h("div", { class: "line" }, h("span", { class: "ico", text: "🕒" }), h("span", { text: "Wednesday, December 9 · " + hour })),
-        h("div", { class: "line" }, h("span", { class: "ico", text: "📅" }), picker),
+        h("div", { class: "line" }, h("span", { class: "ico", text: "📅" }), summary),
+        details,
         h("div", { class: "dialog-actions" },
           h("button", { class: "text-btn", text: "More options", onclick: () => {
             navigate(BASE + "/eventedit?text=" + encodeURIComponent(title.value) + "&cal=" + encodeURIComponent(calendar));

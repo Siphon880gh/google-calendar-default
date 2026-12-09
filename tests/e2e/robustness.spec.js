@@ -12,7 +12,7 @@ test("settings changed while the tab is open apply to the next new event", async
   await page.goto(CALENDAR_URL);
   await openQuickCreate(page);
   await page.waitForTimeout(500);
-  await expect(quickPicker(page)).toHaveText("Weng Fei Fung");
+  await expect(page.getByRole("dialog").locator('[data-key="calendar"]')).toHaveText("Weng Fei Fung");
   await page.getByRole("button", { name: "Close" }).click();
 
   await setSettings({ enabled: true });
