@@ -1,0 +1,61 @@
+<!--
+  Trimmed samples of the real calendar.google.com DOM, captured 2026-12-09 via
+  AppleScript from a signed-in Chrome tab (dialogs closed without saving).
+  Obfuscated classes, jsaction/jslog attributes and SVG paths are removed;
+  calendar names are replaced with placeholders. Not loaded by tests: this is
+  the reference that tests/fixtures/calendar.html mirrors.
+-->
+
+<!-- Quick-create (Create > Event, or a grid click): role=dialog aria-modal=true,
+     labelled "Create"; title input aria-label="Add title" (grid click: "Add title and time"). -->
+<!-- Collapsed calendar row (visible): -->
+<button type="button" aria-expanded="false" aria-controls="c195">
+  <div><span data-key="calendar">Default calendar</span></div>
+  <div><ul><li>Busy</li><li>Default visibility</li><li><span>Notify</span> <span>30 minutes before</span></li></ul></div>
+</button>
+<!-- Hidden section c195 (an ancestor has display:none until the row is clicked): -->
+<div role="combobox" aria-label="Calendar" aria-haspopup="listbox" aria-expanded="false" aria-controls="c199">
+  <span>Default calendar</span>
+</div>
+<ul role="listbox" id="c199" aria-label="List of calendars">
+  <li role="option" aria-selected="true"><span>Default calendar</span></li>
+  <li role="option" aria-selected="false"><span>PERSONAL</span></li>
+  <li role="option" aria-selected="false"><span>Other calendar</span></li>
+</ul>
+<button aria-label="Calendar color, event color" aria-haspopup="menu"></button>
+<!-- Clicking the row reveals the combobox; clicking the combobox opens the
+     listbox; clicking an option updates both the combobox and the row's
+     span[data-key="calendar"]. Verified live: this selects PERSONAL. -->
+
+<!-- Full event page (/r/eventedit): same "Calendar" combobox, visible. Close
+     button aria-label="Cancel event creation" -> "Discard unsaved changes?" dialog. -->
+
+<!-- Notifications on the full event page (no role="list"/"listitem"): -->
+<ul aria-label="Notifications">
+  <li aria-label="1 hour before" data-time-value="10"><!-- data-time-value is stale; ignore -->
+    <div role="combobox" aria-label="Notification method" aria-haspopup="listbox"><span>Notification</span></div>
+    <ul role="listbox" aria-label="Notification method">
+      <li role="option" aria-label="Notification"><span>Notification</span></li>
+      <li role="option" aria-label="Email"><span>Email</span></li>
+    </ul>
+    <input type="number" aria-label="Minutes in advance for notification" value="1">
+    <div role="combobox" aria-label="Unit of time selection" aria-haspopup="listbox"><span>hours</span></div>
+    <ul role="listbox" aria-label="Unit of time selection">
+      <li role="option"><span>minutes</span></li>
+      <li role="option"><span>hours</span></li>
+      <li role="option"><span>days</span></li>
+      <li role="option"><span>weeks</span></li>
+    </ul>
+    <button aria-label="Remove notification"></button>
+  </li>
+</ul>
+<button aria-label="Add notification"><span aria-hidden="true">Add notification</span></button>
+<!-- A new row starts as "10 minutes before". -->
+
+<!-- Left sidebar: -->
+<div role="list" aria-label="My calendars">
+  <li role="listitem"><input type="checkbox" aria-label="PERSONAL" checked><div data-text="PERSONAL"><span>PERSONAL</span></div></li>
+</div>
+<div role="list" aria-label="Other calendars">
+  <li role="listitem"><input type="checkbox" aria-label="Holidays" checked><div data-text="Holidays"><span>Holidays</span></div></li>
+</div>
