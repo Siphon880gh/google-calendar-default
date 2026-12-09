@@ -5,9 +5,10 @@
   "description": "Chrome extension: default calendar and @time notifications for Google Calendar on the web.",
   "scripts": {
     "check:manifest": "node scripts/check-manifest.mjs",
+    "check:readme": "node scripts/check-readme.mjs",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
-    "test": "npm run check:manifest && npm run test:unit && npm run test:e2e",
+    "test": "npm run check:manifest && npm run test:unit && npm run test:e2e && npm run check:readme",
     "screenshots": "node scripts/screenshots.js"
   },
   "author": "Weng Fei Fung",
