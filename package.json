@@ -7,7 +7,8 @@
     "check:manifest": "node scripts/check-manifest.mjs",
     "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:e2e": "playwright test",
-    "test": "npm run check:manifest && npm run test:unit && npm run test:e2e"
+    "test": "npm run check:manifest && npm run test:unit && npm run test:e2e",
+    "screenshots": "node scripts/screenshots.js"
   },
   "author": "Weng Fei Fung",
   "license": "UNLICENSED",

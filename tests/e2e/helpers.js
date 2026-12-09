@@ -11,10 +11,11 @@ const CALENDAR_URL = "https://calendar.google.com/calendar/u/0/r/week";
 const NEW_EVENT_URL = "https://calendar.google.com/calendar/u/0/r/eventedit";
 const EXISTING_EVENT_URL = "https://calendar.google.com/calendar/u/0/r/eventedit/ZXhpc3RpbmctZXZlbnQ";
 
-async function launchWithExtension() {
+async function launchWithExtension(options = {}) {
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
+    ...options,
     args: [
       `--disable-extensions-except=${EXTENSION_PATH}`,
       `--load-extension=${EXTENSION_PATH}`,
