@@ -1,0 +1,103 @@
+By Weng (Weng Fei Fung)
+![Last Commit](https://img.shields.io/github/last-commit/Siphon880gh/google-calendar-default/main)
+<a target="_blank" href="https://github.com/Siphon880gh" rel="nofollow"><img src="https://img.shields.io/badge/GitHub--blue?style=social&logo=GitHub" alt="Github" data-canonical-src="https://img.shields.io/badge/GitHub--blue?style=social&logo=GitHub" style="max-width:8.5ch;"></a>
+<a target="_blank" href="https://www.linkedin.com/in/weng-fung/" rel="nofollow"><img src="https://img.shields.io/badge/LinkedIn-blue?style=flat&logo=linkedin&labelColor=blue" alt="Linked-In" data-canonical-src="https://img.shields.io/badge/LinkedIn-blue?style=flat&amp;logo=linkedin&amp;labelColor=blue" style="max-width:10ch;"></a>
+<a target="_blank" href="https://www.youtube.com/@WengTeachesCode/" rel="nofollow"><img src="https://img.shields.io/badge/Youtube-red?style=flat&logo=youtube&labelColor=red" alt="Youtube" data-canonical-src="https://img.shields.io/badge/Youtube-red?style=flat&amp;logo=youtube&amp;labelColor=red" style="max-width:10ch;"></a>
+
+**Google Calendar Default** is a Chrome extension for Google Calendar on the web. Type the name of your preferred calendar once, and every new event you create (from the quick-create popup or the full event page) starts on that calendar instead of Google's default. As a bonus, put an "@time" like `@12pm` in an event title and it adds notifications 1 hour and 5 minutes before the event.
+
+## Features
+
+- **Preferred calendar for new events:** pre-selects your calendar in the calendar dropdown of:
+  - the **quick-create popup** (click an empty slot on the calendar grid), and
+  - the **full event details page** (the **Create** button or **More options**).
+- **Leaves existing events alone:** editing an existing event never changes its calendar.
+- **Fails quietly:** if no calendar matches the name, Google's default stays selected and a single warning is logged to the console.
+- **Respects your choice:** if you switch to another calendar after it's auto-selected, the extension won't switch it back.
+- **"@time" notifications:** titles with a time token such as `@12pm` get **1 hour before** and **5 minutes before** notifications, added through Google Calendar's own **Add notification**, with no duplicates.
+- **One on/off switch** in the popup controls both features. Changes apply right away, even in open tabs.
+
+## Install (Load unpacked)
+
+1. Clone or download this repo.
+2. Open `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the **`extension`** folder inside this repo (the folder that contains `manifest.json`).
+5. Pin **Google Calendar Default** from the extensions (puzzle) menu so the popup is one click away.
+
+## Usage
+
+1. Click the extension's icon to open the popup.
+2. Type your preferred calendar's name exactly as it appears in Google Calendar's calendar dropdown (case and extra spaces don't matter, but it must be the whole name).
+3. Turn on the switch. Settings save automatically.
+
+![Popup with the preferred calendar name and the on/off switch](docs/screenshots/popup.png)
+
+Now create an event. In the quick-create popup the calendar dropdown switches to your preferred calendar:
+
+![Quick-create popup with the preferred calendar "Work" auto-selected (local test fixture)](docs/screenshots/quick-create.png)
+
+The same happens on the full event details page, whether you open it with **Create** or **More options**:
+
+![Full event details page with the preferred calendar "Work" auto-selected (local test fixture)](docs/screenshots/full-event-page.png)
+
+## "@time" notifications
+
+When an event's title contains an "@" time token, the extension makes sure the event has these two notifications:
+
+- **1 hour before**
+- **5 minutes before**
+
+![Event titled "Lunch with Sam @12pm" with 1-hour and 5-minute notifications added (local test fixture)](docs/screenshots/at-time-notifications.png)
+
+Details:
+
+- **Supported tokens:** `@12pm`, `@9am`, `@12:30pm`, `@3:15 pm`, with any capitalization. The hour is 1 to 12, minutes are optional, and there can be one space before am/pm. An email address like `me@12pm.com` or `name@12pm` doesn't count.
+- **It only triggers notifications.** The token doesn't change the event's start time and stays in the title.
+- **Where it runs:** on the full event details page, both when you create a new event and when you rename an existing one. The quick-create popup has no notification controls, so a token typed there is handled on the details page instead, either when you click **More options** or the next time you open that event to edit it.
+- **No duplicates:** if the event already has a 1-hour (or 60-minute) or a 5-minute notification, it isn't added again. Email notifications don't count. If you delete one of the added notifications, it won't come back while you keep editing. Removing the token doesn't remove any notifications.
+- Notifications are added to the open form. Click **Save** in Google Calendar as usual to keep them.
+
+## How it works
+
+- A Manifest V3 content script runs on `https://calendar.google.com/*` and watches the page with one debounced `MutationObserver`.
+- Google Calendar's class names are obfuscated and change often, so elements are found by **ARIA roles, aria-labels and visible text**. All selectors live in one module, [`extension/src/content/selectors.js`](extension/src/content/selectors.js).
+- It acts the way a user would: opening the calendar dropdown and clicking the option, or clicking **Add notification** and filling the new row.
+- Settings are stored in `chrome.storage.local`. The extension only asks for the `storage` permission.
+
+Project layout:
+
+```
+extension/            # Load this folder unpacked
+  manifest.json
+  src/popup/          # popup UI (name + switch)
+  src/shared/         # settings (chrome.storage)
+  src/content/        # content script: selectors, matcher, @time parser, notifications
+tests/
+  unit/               # node --test: matcher, settings, @time token, notification parsing
+  e2e/                # Playwright: unpacked extension + local Google Calendar fixture
+  fixtures/           # calendar.html, a stand-in for calendar.google.com
+scripts/              # manifest/README checks, screenshot generator
+docs/plan/            # epics, milestones, dependency graph, loop prompt, status
+```
+
+## Development & testing
+
+Requires Node 22 or newer.
+
+```bash
+npm install
+npx playwright install chromium   # first time only
+npm test                          # manifest check + unit tests + Playwright E2E + README check
+npm run screenshots               # regenerate docs/screenshots/*.png
+```
+
+The end-to-end tests load the unpacked extension in Playwright's Chromium and serve a local fixture ([`tests/fixtures/calendar.html`](tests/fixtures/calendar.html)) for every `https://calendar.google.com` request, so no network or Google sign-in is needed. The screenshots above come from that fixture too.
+
+## Limitations
+
+- **MVP scope:** one preferred calendar and the fixed 1-hour and 5-minute notifications, with no other options.
+- **Depends on Google Calendar's accessible markup.** If Google changes the labels or roles of the calendar dropdown or the notification controls, update `extension/src/content/selectors.js`. The automated tests use a local fixture that mimics Google Calendar, so a real signed-in check on calendar.google.com is still the final word.
+- The calendar name must match the whole name shown in Google Calendar (partial names don't match).
+- English UI labels are assumed ("Calendar", "Add notification", "Notification", "minutes", "hours").
+- Tokens typed in quick-create and saved directly from there get their notifications only when the event is next opened on the details page.
