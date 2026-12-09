@@ -250,8 +250,8 @@ Acceptance criteria:
 
 Acceptance criteria: `README.md` exists and follows Weng's format:
 1. Opens with the author line: `By Weng (Weng Fei Fung)` followed by the badges
-   (Last Commit shield, GitHub, LinkedIn, YouTube). `REPO_NAME` stays a
-   placeholder until a GitHub remote exists.
+   (Last Commit shield, GitHub, LinkedIn, YouTube). `REPO_NAME` is
+   `google-calendar-default` (origin: Siphon880gh/google-calendar-default).
 2. Short description of the app.
 3. Detailed sections, including screenshots (popup with name + switch, the
    quick-create popup and full event page showing the preferred calendar

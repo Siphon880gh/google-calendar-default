@@ -10,12 +10,13 @@ Write `README.md` in Weng's format.
 
 ## Steps
 1. Create `README.md` starting with the author line and badges exactly as
-   below. Keep `REPO_NAME` as a placeholder until a GitHub remote exists (then
-   replace it with the repo name).
+   below. The origin remote is
+   `git@github.com:Siphon880gh/google-calendar-default.git`, so `REPO_NAME` is
+   `google-calendar-default`.
 
    ```
    By Weng (Weng Fei Fung)
-   ![Last Commit](https://img.shields.io/github/last-commit/Siphon880gh/REPO_NAME/main)
+   ![Last Commit](https://img.shields.io/github/last-commit/Siphon880gh/google-calendar-default/main)
    <a target="_blank" href="https://github.com/Siphon880gh" rel="nofollow"><img src="https://img.shields.io/badge/GitHub--blue?style=social&logo=GitHub" alt="Github" data-canonical-src="https://img.shields.io/badge/GitHub--blue?style=social&logo=GitHub" style="max-width:8.5ch;"></a>
    <a target="_blank" href="https://www.linkedin.com/in/weng-fung/" rel="nofollow"><img src="https://img.shields.io/badge/LinkedIn-blue?style=flat&logo=linkedin&labelColor=blue" alt="Linked-In" data-canonical-src="https://img.shields.io/badge/LinkedIn-blue?style=flat&amp;logo=linkedin&amp;labelColor=blue" style="max-width:10ch;"></a>
    <a target="_blank" href="https://www.youtube.com/@WengTeachesCode/" rel="nofollow"><img src="https://img.shields.io/badge/Youtube-red?style=flat&logo=youtube&labelColor=red" alt="Youtube" data-canonical-src="https://img.shields.io/badge/Youtube-red?style=flat&amp;logo=youtube&amp;labelColor=red" style="max-width:10ch;"></a>
