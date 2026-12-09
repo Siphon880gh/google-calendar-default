@@ -1,9 +1,9 @@
 # M8: README
 
-**Epic:** E4 · **Depends on:** M7
+**Epic:** E4 · **Depends on:** M7, M12
 
 ## Inputs
-- The working extension (M1–M7) and E2E fixtures
+- The working extension (M1–M7 and E5: M10–M12) and E2E fixtures
 
 ## Goal
 Write `README.md` in Weng's format.
@@ -23,16 +23,24 @@ Write `README.md` in Weng's format.
 
 2. Short description: a Chrome extension that makes new events in Google
    Calendar on the web use your preferred calendar, in both the quick-create
-   popup and the full event details page.
+   popup and the full event details page. Also mention "@time" notifications:
+   titles containing e.g. "@12pm" get "1 hour before" and "5 minutes before"
+   notifications added.
 3. Detailed sections: Features, Install (load unpacked via
    `chrome://extensions` → Developer mode → Load unpacked), Usage (type the
    calendar name in the popup, turn the switch on), How it works (content
    script, ARIA-based selectors), Development & testing (`npm install`,
    `npx playwright install chromium`, `npm test`), Limitations (MVP scope;
-   depends on Google Calendar's accessible markup).
+   depends on Google Calendar's accessible markup). For "@time"
+   notifications, document: supported token formats; the token only triggers
+   notifications and doesn't change the start time or get removed from the
+   title; notifications are added on the full event details page (quick-create:
+   via "More options" or next time the event is edited); no duplicates; the
+   on/off switch controls both features.
 4. Screenshots in `docs/screenshots/`: popup with name + switch; quick-create
    with preferred calendar selected; full event page with preferred calendar
-   selected. Capture with a Playwright script from the fixtures; label them as
+   selected; full event page with "@12pm" in the title and both notifications
+   added. Capture with a Playwright script from the fixtures; label them as
    fixture captures if they are not from the real site. Embed them in the
    relevant sections.
 

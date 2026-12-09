@@ -8,7 +8,7 @@ real calendar.google.com can confirm the extension works with Google's real,
 obfuscated DOM.
 
 ## What the agent does
-1. Confirm `npm test` passes and M1–M8 are `done`.
+1. Confirm `npm test` passes and M1–M8 and M10–M12 are `done`.
 2. Set M9 to `needs_human` in `docs/plan/status.md` and commit that update.
 3. Stop and give Weng the checklist below, plus load instructions:
    `chrome://extensions` → Developer mode → Load unpacked → select
@@ -21,6 +21,10 @@ obfuscated DOM.
 - [ ] Switch off: Google's normal default calendar.
 - [ ] Unknown calendar name: Google's normal default calendar.
 - [ ] Editing an existing event: its calendar is not changed.
+- [ ] New event on the full page titled with "@12pm": "1 hour before" and "5 minutes before" notifications are added; title and start time unchanged.
+- [ ] Existing event renamed to include "@9am": both notifications are added.
+- [ ] Save from quick-create with "@12pm", then open the event for editing: both notifications are added.
+- [ ] Notifications already present: no duplicates.
 
 ## If something fails
 Fix selectors only in `src/content/selectors.js`, update fixtures to mirror the
