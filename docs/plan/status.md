@@ -14,7 +14,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | M3 | Popup: name input, on/off switch, storage | M2 | done | 0 | 7b2ced9, 84e8b28 |  |
 | M4 | Selectors module & name matching | M2 | done | 0 | e00c124, 7edde0f |  |
 | M5 | Quick-create popup auto-select | M3, M4 | done | 0 | 5cbe919, 232ad08, 519e429 |  |
-| M6 | Full event details page auto-select | M3, M4 | todo | 0 | | |
+| M6 | Full event details page auto-select | M3, M4 | done | 0 | f1ba08d, 3237ea6 |  |
 | M7 | Robustness & live settings changes | M5, M6 | todo | 0 | | |
 | M10 | "@time" token parser | M4 | todo | 0 | | E5 |
 | M11 | Add "1 hour before" + "5 minutes before" without duplicates | M10 | todo | 0 | | E5 |
