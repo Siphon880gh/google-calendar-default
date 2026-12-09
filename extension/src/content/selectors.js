@@ -178,6 +178,62 @@
     };
   }
 
+  // ---- Left sidebar calendar lists ------------------------------------------
+  // Best guess, UNVERIFIED until the live-DOM pass: the sidebar has sections
+  // headed "My calendars" and "Other calendars", each followed by a list whose
+  // items show a checkbox (aria-label = calendar name) and the visible name.
+
+  const SIDEBAR_SECTIONS = /^(my calendars|other calendars)$/i;
+
+  function findSidebarCalendarLists(doc) {
+    const out = [];
+    const seen = new Set();
+    const add = (el) => {
+      if (el && !seen.has(el)) {
+        seen.add(el);
+        out.push(el);
+      }
+    };
+    const isList = (el) => el && (el.getAttribute("role") === "list" || el.getAttribute("role") === "tree" || /^(UL|OL)$/.test(el.tagName));
+    for (const el of doc.querySelectorAll('[aria-label], [role="heading"], h2, h3, h4, span, div')) {
+      const name = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!SIDEBAR_SECTIONS.test(name)) continue;
+      if (isList(el)) {
+        add(el);
+        continue;
+      }
+      // Header element: the list is inside it, a following sibling, or in the parent.
+      let list = el.querySelector('[role="list"], [role="tree"], ul, ol');
+      let sib = el.nextElementSibling;
+      while (!list && sib) {
+        if (isList(sib)) list = sib;
+        else list = sib.querySelector('[role="list"], [role="tree"], ul, ol');
+        sib = sib.nextElementSibling;
+      }
+      if (!list && el.parentElement) list = el.parentElement.querySelector('[role="list"], [role="tree"], ul, ol');
+      add(list);
+    }
+    return out;
+  }
+
+  // Distinct calendar names shown in the sidebar lists, in order.
+  function getSidebarCalendarNames(doc) {
+    const names = [];
+    const push = (value) => {
+      const v = (value || "").replace(/\s+/g, " ").trim();
+      if (v && !names.some((n) => n.toLowerCase() === v.toLowerCase())) names.push(v);
+    };
+    for (const list of findSidebarCalendarLists(doc)) {
+      const items = list.querySelectorAll('[role="listitem"], [role="treeitem"], li');
+      for (const item of items) {
+        const box = item.querySelector('input[type="checkbox"][aria-label], [role="checkbox"][aria-label]');
+        const label = box && box.getAttribute("aria-label");
+        push(label && label.trim() ? label : item.textContent);
+      }
+    }
+    return names;
+  }
+
   const api = {
     accessibleName,
     isVisible,
@@ -197,6 +253,8 @@
     getNotificationRows,
     getNotificationRowControls,
     readNotificationRow,
+    findSidebarCalendarLists,
+    getSidebarCalendarNames,
   };
   GCD.selectors = api;
   if (typeof module === "object" && module.exports) module.exports = api;
