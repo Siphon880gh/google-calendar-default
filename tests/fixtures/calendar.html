@@ -16,6 +16,11 @@
       notifs=<method-amount-unit,...> (e.g. notification-1-hours) or "none",
       notifdelay=<ms>: the seeded rows appear only after that delay (existing
       events load their notifications after the title, so this mimics that).
+      allday=1: an all-day event ("All day" checked). Rows are then
+      "N days before at <time>" (Days input, days/weeks picker, "Time of day"
+      combobox input), seeded as method-amount-unit-time, e.g.
+      notification-1-days-9:00am (as captured from the real page).
+      noadd=1: "Add notification" does nothing (to test failure handling).
       Default notifications: one "Notification 30 minutes" row.
     body[data-add-clicks] counts clicks on "Add notification".
     Structure mirrors the real Calendar DOM captured on 2026-12-09
@@ -77,6 +82,10 @@
     .cal-summary { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: transparent; padding: 4px 0; text-align: left; font-size: 14px; color: #1f1f1f; }
     .cal-summary ul { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 12px; color: #444746; }
     .cal-summary li + li::before { content: "• "; }
+    .notif-row .time-of-day { width: 78px; border: 1px solid #c4c7c5; border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 14px; }
+    .tod-list { position: absolute; z-index: 10; background: #fff; box-shadow: 0 2px 6px 2px rgba(0,0,0,.15); max-height: 180px; overflow: auto; }
+    .tod-list[hidden] { display: none; }
+    .tod-list [role="option"] { padding: 4px 12px; }
     .notif-list { list-style: none; margin: 0; padding: 0; }
     .sidebar [role="listitem"] { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
     .sidebar input[type="checkbox"] { width: 16px; height: 16px; }
@@ -271,7 +280,8 @@
           existing ? h("button", { class: "text-btn", "aria-label": "Delete event", text: "Delete" }) : null,
           h("button", { class: "filled-btn", text: "Save", onclick: () => navigate(BASE + "/week") })),
         h("div", { class: "section line" }, h("span", { class: "ico", text: "🕒" }),
-          h("span", { text: "Wed, Dec 9, 2026" }), start, h("span", { text: "to" }), end),
+          h("span", { text: "Wed, Dec 9, 2026" }), ...(params.get("allday") === "1" ? [] : [start, h("span", { text: "to" }), end]),
+          h("label", {}, h("input", { type: "checkbox", "aria-label": "All day", ...(params.get("allday") === "1" ? { checked: "" } : {}) }), " All day")),
         h("div", { class: "section" }, h("div", { class: "section-label", text: "Calendar" }), picker),
         renderNotifications(params.get("notifs")));
       app.replaceChildren(main);
@@ -279,6 +289,60 @@
 
     // Real rows: <li aria-label="10 minutes before" data-time-value="10"> (no role).
     // Google keeps the li's aria-label in sync with the inputs.
+    // All-day rows, as on the real page: "N days before at [Time of day]".
+    function shortClock(text) { return text.replace(":00", ""); }
+    function parseClockText(value) {
+      const m = String(value).trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])m$/i);
+      if (!m || +m[1] < 1 || +m[1] > 12 || (m[2] && +m[2] > 59)) return null;
+      return `${+m[1]}:${m[2] || "00"}${m[3].toLowerCase()}m`;
+    }
+    function makeAllDayRow(method, amount, unit, time) {
+      const amountInput = h("input", { type: "number", min: "0", "aria-label": "Days in advance for notification" });
+      amountInput.value = String(amount);
+      let unitValue = unit;
+      const row = h("li", { class: "notif-row", "data-is-all-day": "true", "data-time-value": "1" });
+      const tod = h("input", { type: "text", class: "time-of-day", role: "combobox", "aria-label": "Time of day", placeholder: "hh:mm",
+        "aria-autocomplete": "list", "aria-haspopup": "true", "aria-expanded": "false", autocomplete: "off" });
+      tod.value = time;
+      const listId = "tod-" + ++uid;
+      tod.setAttribute("aria-controls", listId);
+      const list = h("div", { role: "listbox", id: listId, class: "tod-list", hidden: "" });
+      for (let m = 0; m < 1440; m += 30) {
+        const h24 = Math.floor(m / 60), mm = m % 60;
+        const text = `${h24 % 12 || 12}:${String(mm).padStart(2, "0")}${h24 < 12 ? "am" : "pm"}`;
+        list.append(h("div", { role: "option", text, onclick: (e) => { e.stopPropagation(); tod.value = text; commit(); list.hidden = true; } }));
+      }
+      const sync = () => {
+        const n = Number(amountInput.value);
+        const u = unitValue === "weeks" ? (n === 1 ? "week" : "weeks") : (n === 1 ? "day" : "days");
+        const lead = n === 0 ? "The day of" : n === 1 && u === "day" ? "The day before" : `${n} ${u} before`;
+        row.setAttribute("aria-label", `${lead} at ${shortClock(tod.value)}`);
+      };
+      const commit = () => {
+        const parsed = parseClockText(tod.value);
+        tod.value = parsed || tod.dataset.last;
+        tod.dataset.last = tod.value;
+        sync();
+      };
+      tod.dataset.last = time;
+      tod.addEventListener("click", (e) => { e.stopPropagation(); list.hidden = false; });
+      tod.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(); });
+      tod.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 0), true);
+      tod.addEventListener("change", commit);
+      tod.addEventListener("blur", commit);
+      amountInput.addEventListener("input", sync);
+      amountInput.addEventListener("change", sync);
+      row.append(
+        makeCombobox("Notification method", ["Notification", "Email"], method),
+        amountInput,
+        makeCombobox("Unit of time selection", ["days", "weeks"], unit, (v) => { unitValue = v; sync(); }),
+        h("span", { text: "before at" }), tod, list,
+        h("button", { class: "icon-btn", "aria-label": "Remove notification", text: "✕",
+          onclick: (e) => { e.stopPropagation(); row.remove(); } }));
+      sync();
+      return row;
+    }
+
     function makeNotificationRow(method, amount, unit) {
       const amountInput = h("input", { type: "number", min: "0", "aria-label": "Minutes in advance for notification" });
       amountInput.value = String(amount);
@@ -303,11 +367,14 @@
 
     function renderNotifications(spec) {
       const list = h("ul", { class: "notif-list", "aria-label": "Notifications" });
-      const seeds = spec == null ? ["notification-30-minutes"] : spec === "none" ? [] : spec.split(",");
+      const q = new URLSearchParams(location.search);
+      const allDay = q.get("allday") === "1";
+      const seeds = spec == null ? [allDay ? "notification-1-days-9:00am" : "notification-30-minutes"] : spec === "none" ? [] : spec.split(",");
       const seedRows = () => {
         for (const seed of seeds) {
-          const [method, amount, unit] = seed.split("-");
-          list.append(makeNotificationRow(method === "email" ? "Email" : "Notification", Number(amount), unit));
+          const [method, amount, unit, time] = seed.split("-");
+          const m = method === "email" ? "Email" : "Notification";
+          list.append(allDay ? makeAllDayRow(m, Number(amount), unit, time || "9:00am") : makeNotificationRow(m, Number(amount), unit));
         }
       };
       const delay = Number(new URLSearchParams(location.search).get("notifdelay") || 0);
@@ -317,7 +384,8 @@
       const add = h("button", { class: "add-notif", "aria-label": "Add notification", text: "Add notification", onclick: (e) => {
         e.stopPropagation();
         document.body.dataset.addClicks = String(Number(document.body.dataset.addClicks) + 1);
-        list.append(makeNotificationRow("Notification", 10, "minutes"));
+        if (q.get("noadd") === "1") return;
+        list.append(allDay ? makeAllDayRow("Notification", 1, "days", "9:00am") : makeNotificationRow("Notification", 10, "minutes"));
       } });
       return h("div", { class: "section", id: "notifications" },
         h("div", { class: "section-label", text: "Notifications" }), list, add);

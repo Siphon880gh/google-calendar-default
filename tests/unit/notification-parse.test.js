@@ -137,3 +137,58 @@ test("planSync honours a configured list", () => {
   assert.deepEqual(minutesOf(plan.missing), [30]);
   assert.deepEqual(planSync([{ method: "notification", amount: 10, unit: "minutes", label: "", text: "" }], []).remove, [0]);
 });
+
+test("parseClock and formatClock round-trip real Calendar clock text", () => {
+  const { parseClock, formatClock } = require("../../extension/src/content/notifications.js");
+  assert.equal(parseClock("9:00am"), 540);
+  assert.equal(parseClock("10:50 PM"), 1370);
+  assert.equal(parseClock("12am"), 0);
+  assert.equal(parseClock("12:30pm"), 750);
+  assert.equal(parseClock("13:00"), null);
+  assert.equal(parseClock(""), null);
+  assert.equal(formatClock(600), "10:00am");
+  assert.equal(formatClock(650), "10:50am");
+  assert.equal(formatClock(0), "12:00am");
+  assert.equal(formatClock(720), "12:00pm");
+  assert.equal(formatClock(1380), "11:00pm");
+  for (const m of [0, 5, 540, 719, 720, 1439]) assert.equal(parseClock(formatClock(m)), m);
+});
+
+test("all-day targets: @11am with 1 hour and 10 minutes -> 0 days before at 10:00am / 10:50am", () => {
+  const { toAllDayTargets, formatClock } = require("../../extension/src/content/notifications.js");
+  const t = toAllDayTargets(null, 11 * 60);
+  assert.deepEqual(t.map((x) => [x.days, formatClock(x.time)]), [[0, "10:00am"], [0, "10:50am"]]);
+  assert.deepEqual(t.map((x) => x.minutes), [-600, -650]);
+  assert.ok(t.every((x) => x.allDay));
+});
+
+test("all-day targets: an offset that crosses midnight uses 1 day before", () => {
+  const { toAllDayTargets, formatClock } = require("../../extension/src/content/notifications.js");
+  // @12:30am, 1 hour before = 11:30pm the day before; 10 minutes before = 12:20am same day
+  const t = toAllDayTargets(null, 30);
+  assert.deepEqual(t.map((x) => [x.days, formatClock(x.time)]), [[1, "11:30pm"], [0, "12:20am"]]);
+  // @12am: 10 minutes before = 11:50pm the day before
+  const t2 = toAllDayTargets([{ amount: 10, unit: "minutes" }], 0);
+  assert.deepEqual(t2.map((x) => [x.days, formatClock(x.time)]), [[1, "11:50pm"]]);
+  // 2 hours before @1am crosses too
+  assert.deepEqual(toAllDayTargets([{ amount: 2, unit: "hours" }], 60).map((x) => [x.days, formatClock(x.time)]), [[1, "11:00pm"]]);
+  assert.deepEqual(toAllDayTargets(null, null), []);
+});
+
+test("all-day rows are read as days + clock time (labels are ignored)", () => {
+  const { rowInfo, toAllDayTargets, planSync } = require("../../extension/src/content/notifications.js");
+  const row = (amount, unit, time, label = "") => ({ method: "notification", amount, unit, time, label, text: "" });
+  // 0 days at 10:00am == key -600
+  assert.equal(rowInfo(row(0, "days", "10:00am")).minutes, -600);
+  // 1 day before at 11:00pm == 1440 - 1380 = 60 (fires at 11pm the day before)
+  assert.equal(rowInfo(row(1, "days", "11:00pm")).minutes, 60);
+  // a stale label doesn't matter
+  assert.equal(rowInfo(row(0, "days", "10:00am", "10 days before at 9am")).minutes, -600);
+  // label-only all-day row (inputs unreadable) is not guessed at
+  assert.equal(rowInfo({ method: "notification", amount: null, unit: null, time: null, label: "10 days before at 9am", text: "" }).minutes, null);
+  // matching, extra and missing
+  const targets = toAllDayTargets(null, 11 * 60);
+  const plan = planSync([row(0, "days", "10:00am"), row(1, "days", "9:00am"), row(0, "days", "10:00am")], targets);
+  assert.deepEqual(plan.remove, [1, 2]);
+  assert.deepEqual(plan.missing.map((x) => x.minutes), [-650]);
+});
