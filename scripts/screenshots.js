@@ -52,6 +52,7 @@ async function main() {
 
     // 4. "@12pm" title: the default 1-hour and 10-minute notifications added.
     await main.getByRole("textbox", { name: "Title" }).fill("Lunch with Sam @12pm");
+    await main.getByRole("textbox", { name: "Title" }).blur(); // the sync runs when the title loses focus
     await page.locator('ul[aria-label="Notifications"] > li[aria-label="10 minutes before"]').waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, "at-time-notifications.png") });

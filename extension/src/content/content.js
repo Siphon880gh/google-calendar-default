@@ -6,7 +6,6 @@
   const { selectors } = GCD;
   const MARKER = GCD.apply.MARKER;
   const SCAN_DEBOUNCE_MS = 100;
-  const TITLE_DEBOUNCE_MS = 300;
 
   let settings = { ...GCD.settings.DEFAULTS };
   let atTimeNotifications = null; // [{ amount, unit }] from storage; null = defaults
@@ -34,7 +33,7 @@
 
   // "@time" notifications on the full event details page (new or existing
   // events). The title, start time and other fields are never modified.
-  async function checkTitle(editor) {
+  async function checkTitle(editor, forced = false) {
     if (!editor || !settings.enabled) return;
     const title = selectors.findTitleInput(editor);
     if (!title) return;
@@ -49,17 +48,26 @@
       state.token = null;
       return;
     }
+    // Wait until the user leaves the title field (blur) instead of acting
+    // while they type.
+    if (!forced && document.activeElement === title) return;
     // Runs once per open and again only when the token itself changes
     // (@12pm -> @1pm) or was removed and typed again; not on every keystroke.
     if ((state.done && state.token === token) || state.busy) return;
     state.busy = true;
+    // Lock the form while notifications are changed; always released (done,
+    // error, or after the lock's own time limit).
+    const lock = GCD.lock.acquire(document, editor);
     try {
       await GCD.notifications.ensureAtTimeNotifications(editor, atTimeNotifications, {
         existing: selectors.isExistingEventEditor(editor, location),
+        tokenMinutes: GCD.timeToken.getTokenMinutes(title.value),
+        shouldStop: lock.isReleased,
       });
       state.done = true;
       state.token = token;
     } finally {
+      lock.release();
       state.busy = false;
     }
   }
@@ -109,17 +117,17 @@
   // event details page (including SPA navigations).
   new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
 
-  // Typing or pasting in the full editor's title (no DOM mutation happens).
+  // The @time sync runs when the title field loses focus, not while typing.
   document.addEventListener(
-    "input",
+    "focusout",
     (event) => {
       if (!ready) return;
       const editor = selectors.findFullEventEditor(document, location);
       if (!editor || selectors.findTitleInput(editor) !== event.target) return;
       clearTimeout(titleTimer);
       titleTimer = setTimeout(() => {
-        checkTitle(editor).catch((err) => console.warn(`${GCD.apply.LOG_PREFIX} Skipped notifications:`, err));
-      }, TITLE_DEBOUNCE_MS);
+        checkTitle(editor, true).catch((err) => console.warn(`${GCD.apply.LOG_PREFIX} Skipped notifications:`, err));
+      }, 50);
     },
     true
   );

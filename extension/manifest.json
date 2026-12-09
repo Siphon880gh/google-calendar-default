@@ -20,6 +20,7 @@
         "src/content/time-token.js",
         "src/content/selectors.js",
         "src/content/actions.js",
+        "src/content/lock.js",
         "src/content/apply.js",
         "src/content/notifications.js",
         "src/content/content.js"

@@ -12,6 +12,11 @@ async function readRows(page) {
 }
 const addClicks = (page) => page.evaluate(() => Number(document.body.dataset.addClicks || 0));
 const title = (page) => page.getByRole("main").getByRole("textbox", { name: "Title" });
+// The sync runs when the title field loses focus, so tests type and then blur.
+async function setTitle(page, text) {
+  await title(page).fill(text);
+  await title(page).blur();
+}
 // The default 30-minute row is not in the configured list, so it is removed.
 const BOTH = ["Notification 1 hours", "Notification 10 minutes"];
 
@@ -23,6 +28,9 @@ test("new event: typing 'Lunch @12pm' adds both notifications", async ({ page })
   await page.goto(CALENDAR_URL);
   await page.getByRole("button", { name: "Create" }).click();
   await title(page).pressSequentially("Lunch @12pm", { delay: 20 });
+  await page.waitForTimeout(700);
+  expect(await addClicks(page)).toBe(0); // nothing happens while the title still has focus
+  await title(page).blur();
   await expect.poll(() => readRows(page)).toEqual(BOTH);
   await expect(title(page)).toHaveValue("Lunch @12pm");
   await expect(page.getByRole("textbox", { name: "Start time" })).toHaveValue("12:00pm");
@@ -35,7 +43,7 @@ test("existing event: renaming to include '@9am' adds both notifications", async
   await expect(title(page)).toHaveValue("Team sync");
   await page.waitForTimeout(500);
   expect(await addClicks(page)).toBe(0);
-  await title(page).fill("Team sync @9am");
+  await setTitle(page, "Team sync @9am");
   await expect.poll(() => readRows(page)).toEqual(BOTH);
   await expect(title(page)).toHaveValue("Team sync @9am");
   await expect(page.getByRole("main").getByRole("combobox", { name: "Calendar" })).toHaveText("Family");
@@ -68,7 +76,7 @@ test("quick-create save with '@12pm' takes no notification action there", async 
 
 test("title without a token adds nothing", async ({ page }) => {
   await page.goto(NEW_EVENT_URL);
-  await title(page).fill("Lunch at noon me@12pm");
+  await setTitle(page, "Lunch at noon me@12pm");
   await page.waitForTimeout(800);
   expect(await readRows(page)).toEqual(["Notification 30 minutes"]); // untouched without a token
   expect(await addClicks(page)).toBe(0);
@@ -77,14 +85,14 @@ test("title without a token adds nothing", async ({ page }) => {
 test("switch off adds nothing", async ({ page, setSettings }) => {
   await setSettings({ enabled: false });
   await page.goto(NEW_EVENT_URL);
-  await title(page).fill("Lunch @12pm");
+  await setTitle(page, "Lunch @12pm");
   await page.waitForTimeout(800);
   expect(await addClicks(page)).toBe(0);
 });
 
 test("existing target notifications are not duplicated", async ({ page }) => {
   await page.goto(`${EXISTING_EVENT_URL}?notifs=notification-60-minutes,notification-10-minutes`);
-  await title(page).fill("Standup @10am");
+  await setTitle(page, "Standup @10am");
   await page.waitForTimeout(800);
   expect(await addClicks(page)).toBe(0);
   expect(await readRows(page)).toEqual(["Notification 60 minutes", "Notification 10 minutes"]);
@@ -92,11 +100,11 @@ test("existing target notifications are not duplicated", async ({ page }) => {
 
 test("a notification the user removes is not re-added while editing", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await title(page).fill("Call @9am");
+  await setTitle(page, "Call @9am");
   await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
   await page.waitForTimeout(1800); // let the sync (incl. its verification pass) finish
   await page.getByRole("button", { name: "Remove notification" }).last().click();
-  await title(page).fill("Call @9am with Sam");
+  await setTitle(page, "Call @9am with Sam");
   await page.waitForTimeout(800);
   expect(await readRows(page)).toEqual(["Notification 1 hours"]);
   expect(await addClicks(page)).toBe(2);
@@ -105,7 +113,7 @@ test("a notification the user removes is not re-added while editing", async ({ p
 test("configured list: 1 hour and 30 minutes before are added", async ({ page, setSettings }) => {
   await setSettings({ atTimeNotifications: [{ amount: 1, unit: "hours" }, { amount: 30, unit: "minutes" }] });
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await title(page).fill("Lunch @12pm");
+  await setTitle(page, "Lunch @12pm");
   await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 30 minutes"]);
   expect(await addClicks(page)).toBe(2);
 });
@@ -113,7 +121,7 @@ test("configured list: 1 hour and 30 minutes before are added", async ({ page, s
 test("configured list: an existing matching notification is not duplicated", async ({ page, setSettings }) => {
   await setSettings({ atTimeNotifications: [{ amount: 30, unit: "minutes" }, { amount: 2, unit: "hours" }] });
   await page.goto(`${NEW_EVENT_URL}?notifs=notification-120-minutes`);
-  await title(page).fill("Lunch @12pm");
+  await setTitle(page, "Lunch @12pm");
   await expect.poll(() => readRows(page)).toEqual(["Notification 120 minutes", "Notification 30 minutes"]);
   expect(await addClicks(page)).toBe(1);
 });
@@ -121,7 +129,7 @@ test("configured list: an existing matching notification is not duplicated", asy
 test("empty configured list: nothing is added", async ({ page, setSettings }) => {
   await setSettings({ atTimeNotifications: [] });
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await title(page).fill("Lunch @12pm");
+  await setTitle(page, "Lunch @12pm");
   await page.waitForTimeout(900);
   expect(await addClicks(page)).toBe(0);
   expect(await readRows(page)).toEqual([]);
@@ -177,14 +185,14 @@ test("existing event whose notifications load late: nothing is duplicated", asyn
 
 test("changing the token syncs again; other title edits do not", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await title(page).fill("Call @9am");
+  await setTitle(page, "Call @9am");
   await expect.poll(() => readRows(page)).toEqual(BOTH);
   await page.waitForTimeout(1800); // let the sync (incl. its verification pass) finish
   await page.getByRole("button", { name: "Remove notification" }).last().click(); // user removes 10 minutes
-  await title(page).fill("Call @9am with Sam");
+  await setTitle(page, "Call @9am with Sam");
   await page.waitForTimeout(1000);
   expect(await readRows(page)).toEqual(["Notification 1 hours"]);
-  await title(page).fill("Call @10am with Sam"); // token changed
+  await setTitle(page, "Call @10am with Sam"); // token changed
   await expect.poll(() => readRows(page)).toEqual(BOTH);
 });
 
@@ -193,4 +201,56 @@ test("switch off: an existing event's notifications are not touched", async ({ p
   await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("Standup @10am")}&notifs=notification-30-minutes`);
   await page.waitForTimeout(1500);
   expect(await readRows(page)).toEqual(["Notification 30 minutes"]);
+});
+
+test("all-day event: '@11am' gives 0 days before at 10:00am and 10:50am (not 9am)", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?allday=1`);
+  await setTitle(page, "Offsite @11am");
+  const rows = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('ul[aria-label="Notifications"] > li')].map(
+        (row) => `${row.querySelector('input[type="number"]').value} ${row.querySelector('input[aria-label="Time of day"]').value}`
+      )
+    );
+  await expect.poll(rows, { timeout: 10000 }).toEqual(["0 10:00am", "0 10:50am"]);
+  await expect(title(page)).toHaveValue("Offsite @11am");
+});
+
+test("the form is locked while notifications are synced, then unlocked", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none`);
+  await title(page).fill("Lunch @12pm");
+  await title(page).blur();
+  const lock = page.locator("[data-gcd-lock]");
+  await expect(lock).toHaveCount(1);
+  await expect(page.getByRole("main")).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
+  await expect(lock).toHaveCount(0, { timeout: 8000 });
+  await expect(page.getByRole("main")).not.toHaveAttribute("aria-busy", "true");
+  // Controls work again.
+  await page.getByRole("button", { name: "Remove notification" }).last().click();
+  expect(await readRows(page)).toEqual(["Notification 1 hours"]);
+});
+
+test("the lock is released even when the sync fails", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none&noadd=1`);
+  await setTitle(page, "Lunch @12pm");
+  await expect(page.locator("[data-gcd-lock]")).toHaveCount(1);
+  await expect(page.locator("[data-gcd-lock]")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.getByRole("main")).not.toHaveAttribute("aria-busy", "true");
+});
+
+test("while locked, real key presses do not reach the form", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none`);
+  await setTitle(page, "Lunch @12pm");
+  await expect(page.locator("[data-gcd-lock]")).toHaveCount(1);
+  await title(page).focus();
+  await page.keyboard.type("XYZ");
+  await expect(page.locator("[data-gcd-lock]")).toHaveCount(0, { timeout: 8000 });
+  await expect(title(page)).toHaveValue("Lunch @12pm");
+});
+
+test("timed events keep minutes/hours rows (not days)", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none`);
+  await setTitle(page, "Lunch @11am");
+  await expect.poll(() => readRows(page)).toEqual(["Notification 1 hours", "Notification 10 minutes"]);
 });
