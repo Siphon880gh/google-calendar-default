@@ -17,7 +17,7 @@ A node is **unblocked** when every node it depends on is `done`.
 | M6 | Full event details page auto-select | M3, M4 | done | 0 | f1ba08d, 3237ea6 |  |
 | M7 | Robustness & live settings changes | M5, M6 | done | 0 | ace13cc, 74fee7d |  |
 | M10 | "@time" token parser | M4 | done | 0 | d82c4a7 | E5; also accepts a leading zero hour like @09am |
-| M11 | Add "1 hour before" + "5 minutes before" without duplicates | M10 | todo | 0 | | E5 |
+| M11 | Add "1 hour before" + "5 minutes before" without duplicates | M10 | done | 0 | 0355e3e, 481ff81, 0c9f089, ca4e20f | E5; routine tested by loading content modules into the fixture page |
 | M12 | Trigger on title create/rename (full event details page) | M7, M11 | todo | 0 | | E5 |
 | M8 | README | M7, M12 | todo | 0 | | |
 | M9 | Human smoke test on real calendar.google.com | M8 | todo | 0 | | Human checkpoint |
