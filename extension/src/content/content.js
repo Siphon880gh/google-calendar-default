@@ -11,6 +11,11 @@
     if (!ready) return;
     const dialog = GCD.selectors.findQuickCreateDialog(document);
     if (dialog) await GCD.apply.applyPreferredCalendar(dialog, settings);
+
+    const editor = GCD.selectors.findFullEventEditor(document, location);
+    if (editor && !GCD.selectors.isExistingEventEditor(editor, location)) {
+      await GCD.apply.applyPreferredCalendar(editor, settings);
+    }
   }
 
   function scheduleScan() {
