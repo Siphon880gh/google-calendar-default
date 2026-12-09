@@ -7,6 +7,7 @@
     Local stand-in for calendar.google.com used by the automated tests.
     It copies the *semantics* of Google Calendar (ARIA roles, labels, visible
     text), not Google's obfuscated class names.
+    Sidebar query params: my=a,b,c  other=x,y  (calendar names in the sidebar lists).
     Routes (SPA, history.pushState):
       .../r/week                -> week grid; click a slot for the quick-create dialog
       .../r/eventedit           -> full event details page for a NEW event
@@ -61,6 +62,12 @@
     .notif-row .combo { min-width: 120px; }
     .add-notif { border: 0; background: transparent; color: #0b57d0; font-weight: 500; padding: 6px 0; }
     .time-input { border: 1px solid #c4c7c5; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; width: 120px; }
+    .layout { display: flex; }
+    .sidebar { width: 220px; flex: none; padding: 12px 8px 12px 16px; font-size: 13px; }
+    .cal-heading { font-size: 14px; font-weight: 500; margin: 12px 0 6px; }
+    .sidebar [role="listitem"] { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+    .sidebar input[type="checkbox"] { width: 16px; height: 16px; }
+    #app { flex: 1; min-width: 0; }
   </style>
 </head>
 <body>
@@ -69,7 +76,20 @@
     <button class="create" id="create-btn" aria-label="Create">＋ Create</button>
     <span class="fixture-tag">Local test fixture</span>
   </header>
-  <div id="app"></div>
+  <div class="layout">
+    <!-- Left sidebar: best guess of Google Calendar's calendar lists (unverified) -->
+    <aside role="complementary" id="sidebar" class="sidebar">
+      <section class="cal-section">
+        <h2 class="cal-heading">My calendars</h2>
+        <div role="list" id="my-calendars"></div>
+      </section>
+      <section class="cal-section">
+        <h2 class="cal-heading">Other calendars</h2>
+        <div role="list" id="other-calendars"></div>
+      </section>
+    </aside>
+    <div id="app"></div>
+  </div>
 
   <script>
     const CALENDARS = ["Weng Fei Fung", "Work", "Family", "Gym"];
@@ -77,6 +97,25 @@
     const BASE = "/calendar/u/0/r";
     const app = document.getElementById("app");
     let uid = 0;
+    const params0 = new URLSearchParams(location.search);
+    const SIDEBAR = {
+      my: params0.has("my") ? params0.get("my").split(",").filter(Boolean) : ["Weng Fei Fung", "Work", "Family"],
+      other: params0.has("other") ? params0.get("other").split(",").filter(Boolean) : ["Gym"],
+    };
+    function fillSidebarList(list, names) {
+      list.replaceChildren(...names.map((name) => h("div", { role: "listitem" },
+        h("input", { type: "checkbox", "aria-label": name, checked: "" }),
+        h("span", { text: name }))));
+    }
+    function renderSidebar() {
+      fillSidebarList(document.getElementById("my-calendars"), SIDEBAR.my);
+      fillSidebarList(document.getElementById("other-calendars"), SIDEBAR.other);
+    }
+    renderSidebar();
+    window.fixtureAddSidebarCalendar = (name) => {
+      SIDEBAR.other.push(name);
+      renderSidebar();
+    };
 
     function h(tag, attrs, ...children) {
       const node = document.createElement(tag);
