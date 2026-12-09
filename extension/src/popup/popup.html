@@ -25,9 +25,16 @@
       <label for="enabled" class="switch-label">Use preferred calendar for new events</label>
     </div>
 
+    <section class="at-time" aria-labelledby="at-time-heading">
+      <h2 id="at-time-heading" class="field-label">@time notifications</h2>
+      <ul id="at-time-list" class="at-time-list"></ul>
+      <p id="at-time-empty" class="hint" hidden>No notifications will be added.</p>
+      <button id="at-time-add" class="link-btn" type="button">+ Add notification</button>
+    </section>
+
     <p class="hint">
-      Titles with an @time (like <code>@12pm</code>) also get 1-hour and
-      5-minute notifications on the event details page.
+      Titles with an @time (like <code>@12pm</code>) get the @time notifications
+      above on the event details page.
     </p>
 
     <button id="help-toggle" class="link-btn" type="button" aria-expanded="false" aria-controls="help-panel">

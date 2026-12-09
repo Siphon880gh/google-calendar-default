@@ -63,11 +63,14 @@
   }
 
   async function loadState() {
-    const [settings, knownCalendars, error] = await Promise.all([
+    const [settings, knownCalendars, error, atTimeListSaved] = await Promise.all([
       S.getSettings(),
       S.getKnownCalendars(),
       S.getLastError(),
+      S.getAtTimeNotifications(),
     ]);
+    atTime = atTimeListSaved;
+    renderAtTime();
     nameInput.value = settings.preferredCalendarName;
     enabledSwitch.checked = settings.enabled;
     known = knownCalendars;
@@ -84,6 +87,96 @@
     S.saveSettings({ enabled: enabledSwitch.checked });
   });
 
+  // ---- @time notifications list ------------------------------------------
+  const atTimeList = document.getElementById("at-time-list");
+  const atTimeAdd = document.getElementById("at-time-add");
+  const atTimeEmpty = document.getElementById("at-time-empty");
+  let atTime = [];
+
+  function describe(item) {
+    const unit = item.amount === 1 ? item.unit.replace(/s$/, "") : item.unit;
+    return `${item.amount} ${unit} before`;
+  }
+
+  // Store the list; if normalising dropped an invalid or duplicate entry,
+  // redraw so the popup shows what is actually stored.
+  async function saveAtTime() {
+    atTimeEmpty.hidden = atTime.length > 0;
+    await S.saveAtTimeNotifications(atTime);
+    const stored = await S.getAtTimeNotifications();
+    if (JSON.stringify(stored) !== JSON.stringify(atTime)) {
+      atTime = stored;
+      renderAtTime();
+    }
+  }
+
+  function renderAtTime() {
+    atTimeList.replaceChildren();
+    atTime.forEach((item, index) => {
+      const li = el("li", null, "at-time-row");
+      const amount = el("input");
+      amount.type = "number";
+      amount.min = "1";
+      amount.max = String(S.MAX_AT_TIME_AMOUNT);
+      amount.step = "1";
+      amount.value = String(item.amount);
+      amount.setAttribute("aria-label", "Amount");
+      amount.addEventListener("change", () => {
+        const value = Number(amount.value);
+        if (!Number.isInteger(value) || value < 1 || value > S.MAX_AT_TIME_AMOUNT) {
+          amount.value = String(atTime[index].amount);
+          return;
+        }
+        atTime[index] = { ...atTime[index], amount: value };
+        saveAtTime();
+        remove.setAttribute("aria-label", `Remove ${describe(atTime[index])}`);
+      });
+
+      const unit = el("select");
+      unit.setAttribute("aria-label", "Unit");
+      for (const u of S.AT_TIME_UNITS) {
+        const option = el("option", u);
+        option.value = u;
+        unit.append(option);
+      }
+      unit.value = item.unit;
+      unit.addEventListener("change", () => {
+        atTime[index] = { ...atTime[index], unit: unit.value };
+        saveAtTime();
+        remove.setAttribute("aria-label", `Remove ${describe(atTime[index])}`);
+      });
+
+      const remove = el("button", "✕", "icon-btn");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Remove ${describe(item)}`);
+      remove.addEventListener("click", () => {
+        atTime.splice(index, 1);
+        saveAtTime();
+        renderAtTime();
+        atTimeAdd.focus();
+      });
+
+      li.append(amount, unit, el("span", "before", "at-time-before"), remove);
+      atTimeList.append(li);
+    });
+    atTimeEmpty.hidden = atTime.length > 0;
+  }
+
+  atTimeAdd.addEventListener("click", () => {
+    // Suggest a value that isn't already in the list.
+    const used = new Set(atTime.map((t) => (t.unit === "hours" ? t.amount * 60 : t.amount)));
+    const suggestion = [10, 15, 30, 5, 60, 120].find((m) => !used.has(m)) || 20;
+    atTime.push(suggestion % 60 === 0 ? { amount: suggestion / 60, unit: "hours" } : { amount: suggestion, unit: "minutes" });
+    saveAtTime();
+    renderAtTime();
+    const inputs = atTimeList.querySelectorAll('input[type="number"]');
+    const last = inputs[inputs.length - 1];
+    if (last) {
+      last.focus();
+      last.select();
+    }
+  });
+
   helpToggle.addEventListener("click", () => {
     const open = helpPanel.hidden;
     helpPanel.hidden = !open;
@@ -95,6 +188,10 @@
       known = await S.getKnownCalendars();
     }
     if (keys.includes(S.KEYS.lastError)) lastError = await S.getLastError();
+    if (keys.includes(S.KEYS.atTimeNotifications) && !atTimeList.contains(document.activeElement)) {
+      atTime = await S.getAtTimeNotifications();
+      renderAtTime();
+    }
     if (keys.includes(S.KEYS.preferredCalendarName)) {
       const settings = await S.getSettings();
       if (document.activeElement !== nameInput) nameInput.value = settings.preferredCalendarName;
