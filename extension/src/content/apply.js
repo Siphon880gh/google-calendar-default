@@ -1,1 +1,56 @@
-// Google Calendar Default: placeholder, implemented in a later milestone.
+// Shared routine: select the preferred calendar in an event UI's calendar
+// picker (quick-create popup or full event details page).
+(function (root) {
+  const GCD = (root.GCD = root.GCD || {});
+  const LOG_PREFIX = "[Google Calendar Default]";
+  const MARKER = "data-gcd-calendar"; // set on the container once handled
+
+  async function applyPreferredCalendar(container, settings) {
+    const { matcher, selectors, actions } = GCD;
+    if (!container || !settings || !settings.enabled) return "disabled";
+    const wanted = settings.preferredCalendarName;
+    if (!matcher.normalizeName(wanted)) return "no-name";
+    if (container.hasAttribute(MARKER)) return "already-handled";
+
+    const picker = selectors.findCalendarPicker(container);
+    if (!picker) return "no-picker"; // not rendered yet; try again on next scan
+
+    container.setAttribute(MARKER, "pending");
+    const finish = (state) => {
+      container.setAttribute(MARKER, state);
+      return state;
+    };
+
+    if (matcher.namesEqual(selectors.getPickerValueText(picker), wanted)) return finish("done");
+
+    let openedByUs = false;
+    if (!selectors.isPickerOpen(picker)) {
+      actions.userClick(picker);
+      openedByUs = true;
+    }
+    const options = await actions.waitFor(() => {
+      const found = selectors.getPickerOptions(picker);
+      return found.length ? found : null;
+    });
+
+    const match = options
+      ? matcher.findMatchingOption(
+          wanted,
+          options.map((element) => ({ element, text: selectors.getOptionText(element) }))
+        )
+      : null;
+
+    if (!match) {
+      console.warn(`${LOG_PREFIX} No calendar named "${wanted}" was found; leaving the default calendar.`);
+      if (openedByUs && selectors.isPickerOpen(picker)) actions.userClick(picker);
+      return finish("no-match");
+    }
+
+    actions.userClick(match.element);
+    return finish("done");
+  }
+
+  const api = { applyPreferredCalendar, MARKER, LOG_PREFIX };
+  GCD.apply = api;
+  if (typeof module === "object" && module.exports) module.exports = api;
+})(globalThis);
