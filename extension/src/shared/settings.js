@@ -5,6 +5,9 @@
 //   knownCalendars: string[]       (names read from Calendar's left sidebar)
 //   knownCalendarsUpdatedAt: number (ms timestamp of the last sidebar read)
 //   lastError: { type, name, at }  (e.g. type "no-such-calendar")
+//   atTimeNotifications: [{ amount: number, unit: "minutes" | "hours" }]
+//                                  (notifications added for "@time" titles;
+//                                   missing = defaults 1 hour + 10 minutes)
 (function (root) {
   const GCD = (root.GCD = root.GCD || {});
 
@@ -14,12 +17,53 @@
     knownCalendars: "knownCalendars",
     knownCalendarsUpdatedAt: "knownCalendarsUpdatedAt",
     lastError: "lastError",
+    atTimeNotifications: "atTimeNotifications",
   });
 
   const DEFAULTS = Object.freeze({
     preferredCalendarName: "",
     enabled: false,
   });
+
+  // Earlier versions hard-coded "1 hour + 5 minutes" and stored nothing, so
+  // there is nothing to migrate: a missing key simply means these defaults.
+  const DEFAULT_AT_TIME_NOTIFICATIONS = Object.freeze([
+    Object.freeze({ amount: 1, unit: "hours" }),
+    Object.freeze({ amount: 10, unit: "minutes" }),
+  ]);
+  const AT_TIME_UNITS = Object.freeze(["minutes", "hours"]);
+  const MAX_AT_TIME_AMOUNT = 40320; // 4 weeks in minutes
+
+  // Keep valid { amount, unit } entries, drop duplicates (60 minutes = 1 hour).
+  // Returns null when the value is not a list; [] is a valid "add nothing".
+  function normalizeAtTimeNotifications(list) {
+    if (!Array.isArray(list)) return null;
+    const out = [];
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const amount = Number(item.amount);
+      const unit = typeof item.unit === "string" ? item.unit.trim().toLowerCase().replace(/s?$/, "s") : "";
+      if (!Number.isInteger(amount) || amount < 1 || amount > MAX_AT_TIME_AMOUNT) continue;
+      if (!AT_TIME_UNITS.includes(unit)) continue;
+      const minutes = unit === "hours" ? amount * 60 : amount;
+      if (out.some((o) => (o.unit === "hours" ? o.amount * 60 : o.amount) === minutes)) continue;
+      out.push({ amount, unit });
+    }
+    return out;
+  }
+
+  async function getAtTimeNotifications(area = defaultArea()) {
+    const raw = area ? await area.get([KEYS.atTimeNotifications]) : {};
+    const list = normalizeAtTimeNotifications(raw[KEYS.atTimeNotifications]);
+    return list || DEFAULT_AT_TIME_NOTIFICATIONS.map((t) => ({ ...t }));
+  }
+
+  async function saveAtTimeNotifications(list, area = defaultArea()) {
+    const next = normalizeAtTimeNotifications(list);
+    if (!next || !area) return false;
+    await area.set({ [KEYS.atTimeNotifications]: next });
+    return true;
+  }
 
   function defaultArea() {
     return root.chrome && root.chrome.storage && root.chrome.storage.local;
@@ -110,7 +154,14 @@
     return () => onChanged.removeListener(listener);
   }
 
-  const api = { KEYS, DEFAULTS, normalizeSettings, getSettings, saveSettings, onSettingsChanged, onStorageChanged, getKnownCalendars, saveKnownCalendars, getLastError, setLastError };
+  const api = {
+    DEFAULT_AT_TIME_NOTIFICATIONS,
+    AT_TIME_UNITS,
+    MAX_AT_TIME_AMOUNT,
+    normalizeAtTimeNotifications,
+    getAtTimeNotifications,
+    saveAtTimeNotifications,
+    KEYS, DEFAULTS, normalizeSettings, getSettings, saveSettings, onSettingsChanged, onStorageChanged, getKnownCalendars, saveKnownCalendars, getLastError, setLastError };
   GCD.settings = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);

@@ -52,3 +52,38 @@ test("onSettingsChanged fires for local changes to our keys only", async () => {
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(calls, [{ preferredCalendarName: "Gym", enabled: true }]);
 });
+
+test("@time notifications default to 1 hour and 10 minutes when nothing is stored", async () => {
+  assert.deepEqual(await settings.getAtTimeNotifications(memoryArea()), [
+    { amount: 1, unit: "hours" },
+    { amount: 10, unit: "minutes" },
+  ]);
+});
+
+test("saved @time notifications round-trip; an empty list stays empty", async () => {
+  const area = memoryArea();
+  assert.equal(await settings.saveAtTimeNotifications([{ amount: 30, unit: "minutes" }], area), true);
+  assert.deepEqual(await settings.getAtTimeNotifications(area), [{ amount: 30, unit: "minutes" }]);
+  await settings.saveAtTimeNotifications([], area);
+  assert.deepEqual(await settings.getAtTimeNotifications(area), []);
+});
+
+test("normalizeAtTimeNotifications drops invalid entries and duplicates", () => {
+  assert.equal(settings.normalizeAtTimeNotifications(undefined), null);
+  assert.equal(settings.normalizeAtTimeNotifications("1 hour"), null);
+  assert.deepEqual(
+    settings.normalizeAtTimeNotifications([
+      { amount: "60", unit: "Minutes" },
+      { amount: 1, unit: "hour" },
+      { amount: 0, unit: "hours" },
+      { amount: 2.5, unit: "hours" },
+      { amount: 3, unit: "days" },
+      null,
+      { amount: 10, unit: "minutes" },
+    ]),
+    [
+      { amount: 60, unit: "minutes" },
+      { amount: 10, unit: "minutes" },
+    ]
+  );
+});
