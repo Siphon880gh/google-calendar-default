@@ -6,7 +6,28 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Google Calendar Default</h1>
+  <main class="popup">
+    <h1>Google Calendar Default</h1>
+
+    <label class="field" for="calendar-name">
+      <span class="field-label">Preferred calendar name</span>
+      <input id="calendar-name" type="text" autocomplete="off" spellcheck="false"
+             placeholder="e.g. Work">
+    </label>
+
+    <div class="switch-row">
+      <label class="switch" for="enabled">
+        <input id="enabled" type="checkbox" role="switch">
+        <span class="slider" aria-hidden="true"></span>
+      </label>
+      <label for="enabled" class="switch-label">Use preferred calendar for new events</label>
+    </div>
+
+    <p class="hint">
+      Titles with an @time (like <code>@12pm</code>) also get 1-hour and
+      5-minute notifications on the event details page.
+    </p>
+  </main>
   <script src="../shared/settings.js"></script>
   <script src="popup.js"></script>
 </body>
