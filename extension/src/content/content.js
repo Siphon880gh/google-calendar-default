@@ -6,6 +6,7 @@
   const { selectors } = GCD;
   const MARKER = GCD.apply.MARKER;
   const SCAN_DEBOUNCE_MS = 100;
+  const TITLE_DEBOUNCE_MS = 300;
 
   let settings = { ...GCD.settings.DEFAULTS };
   let ready = false;
@@ -13,6 +14,11 @@
   let scanning = false;
   let rescan = false;
   let lastHref = location.href;
+  let titleTimer = null;
+  // Per full-editor "@time" state: { href, done, busy }. Acts once per editor
+  // session while the token stays in the title; resets when the token is
+  // removed or the editor/route changes.
+  const notifyState = new WeakMap();
 
   // Forget handled markers on UIs that are gone, so a new-event UI opened later
   // is handled again. A route change (SPA navigation) resets everything.
@@ -22,6 +28,31 @@
     for (const el of document.querySelectorAll(`[${MARKER}]`)) {
       if (el.getAttribute(MARKER) === "pending") continue;
       if (routeChanged || !activeContainers.includes(el)) el.removeAttribute(MARKER);
+    }
+  }
+
+  // "@time" notifications on the full event details page (new or existing
+  // events). The title, start time and other fields are never modified.
+  async function checkTitle(editor) {
+    if (!editor || !settings.enabled) return;
+    const title = selectors.findTitleInput(editor);
+    if (!title) return;
+    let state = notifyState.get(editor);
+    if (!state || state.href !== location.href) {
+      state = { href: location.href, done: false, busy: false };
+      notifyState.set(editor, state);
+    }
+    if (!GCD.timeToken.hasTimeToken(title.value)) {
+      state.done = false;
+      return;
+    }
+    if (state.done || state.busy) return;
+    state.busy = true;
+    try {
+      await GCD.notifications.ensureAtTimeNotifications(editor);
+      state.done = true;
+    } finally {
+      state.busy = false;
     }
   }
 
@@ -41,6 +72,7 @@
       if (editor && !selectors.isExistingEventEditor(editor, location)) {
         await GCD.apply.applyPreferredCalendar(editor, settings);
       }
+      if (editor) await checkTitle(editor);
     } catch (err) {
       console.warn(`${GCD.apply.LOG_PREFIX} Skipped this event form:`, err);
     } finally {
@@ -60,6 +92,21 @@
   // One debounced observer covers both the quick-create popup and the full
   // event details page (including SPA navigations).
   new MutationObserver(scheduleScan).observe(document.body, { childList: true, subtree: true });
+
+  // Typing or pasting in the full editor's title (no DOM mutation happens).
+  document.addEventListener(
+    "input",
+    (event) => {
+      if (!ready) return;
+      const editor = selectors.findFullEventEditor(document, location);
+      if (!editor || selectors.findTitleInput(editor) !== event.target) return;
+      clearTimeout(titleTimer);
+      titleTimer = setTimeout(() => {
+        checkTitle(editor).catch((err) => console.warn(`${GCD.apply.LOG_PREFIX} Skipped notifications:`, err));
+      }, TITLE_DEBOUNCE_MS);
+    },
+    true
+  );
 
   // Popup changes apply to open tabs without a reload.
   GCD.settings.onSettingsChanged((updated) => {
