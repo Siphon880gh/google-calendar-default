@@ -123,7 +123,60 @@
   }
 
   // ---- Notifications (full event details page) ------------------------------
-  // Implemented in M11.
+
+  const METHOD_VALUES = /^(notification|email)$/i;
+  const UNIT_VALUES = /^(minutes?|hours?|days?|weeks?)$/i;
+
+  function findAddNotificationButton(editor) {
+    if (!editor) return null;
+    for (const el of editor.querySelectorAll('button, [role="button"]')) {
+      if (/^add (a )?notification$/i.test(accessibleName(el)) && isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  // The list of notification rows: a list named like "Notifications", else the
+  // list next to the "Add notification" button.
+  function findNotificationsList(editor) {
+    if (!editor) return null;
+    for (const el of editor.querySelectorAll('[role="list"]')) {
+      if (/notification/i.test(accessibleName(el).slice(0, 40))) return el;
+    }
+    const add = findAddNotificationButton(editor);
+    return add && add.parentElement ? add.parentElement.querySelector('[role="list"]') : null;
+  }
+
+  function getNotificationRows(editor) {
+    const list = findNotificationsList(editor);
+    return list ? [...list.querySelectorAll('[role="listitem"]')] : [];
+  }
+
+  function rowPickers(row) {
+    return [...row.querySelectorAll(PICKER_CANDIDATES)];
+  }
+
+  // Controls inside one notification row, identified by the values they show.
+  function getNotificationRowControls(row) {
+    if (!row) return { method: null, amount: null, unit: null };
+    const pickers = rowPickers(row);
+    return {
+      method: pickers.find((p) => METHOD_VALUES.test(getPickerValueText(p))) || null,
+      amount: row.querySelector('input[type="number"], input[inputmode="numeric"], input[type="text"]'),
+      unit: pickers.find((p) => UNIT_VALUES.test(getPickerValueText(p))) || null,
+    };
+  }
+
+  // { method: "notification" | "email" | null, amount: number | null, unit: string | null, text }
+  function readNotificationRow(row) {
+    const { method, amount, unit } = getNotificationRowControls(row);
+    const value = amount ? parseInt(amount.value, 10) : NaN;
+    return {
+      method: method ? getPickerValueText(method).toLowerCase() : null,
+      amount: Number.isFinite(value) ? value : null,
+      unit: unit ? getPickerValueText(unit).toLowerCase() : null,
+      text: text(row),
+    };
+  }
 
   const api = {
     accessibleName,
@@ -139,6 +192,11 @@
     isEventEditRoute,
     findFullEventEditor,
     isExistingEventEditor,
+    findAddNotificationButton,
+    findNotificationsList,
+    getNotificationRows,
+    getNotificationRowControls,
+    readNotificationRow,
   };
   GCD.selectors = api;
   if (typeof module === "object" && module.exports) module.exports = api;
