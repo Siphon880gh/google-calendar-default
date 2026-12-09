@@ -115,3 +115,75 @@ h1 {
   line-height: 1.4;
   color: #5e5e5e;
 }
+
+.status {
+  margin: -6px 0 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.status[hidden] {
+  display: none;
+}
+
+.status p {
+  margin: 0;
+}
+
+.status-warning {
+  background: #fce8e6;
+  color: #8c1d18;
+}
+
+.status-note {
+  background: #f1f3f4;
+  color: #444746;
+}
+
+.status-sub {
+  margin-top: 4px !important;
+  font-weight: 500;
+}
+
+.status-list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.link-btn {
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b57d0;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.help {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+  background: #f8fafd;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #1f1f1f;
+}
+
+.help[hidden] {
+  display: none;
+}
+
+.help ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.help li + li {
+  margin-top: 4px;
+}

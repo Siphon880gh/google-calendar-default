@@ -15,6 +15,8 @@
              placeholder="e.g. Work">
     </label>
 
+    <div id="calendar-status" class="status" role="status" aria-live="polite" hidden></div>
+
     <div class="switch-row">
       <label class="switch" for="enabled">
         <input id="enabled" type="checkbox" role="switch">
@@ -27,8 +29,23 @@
       Titles with an @time (like <code>@12pm</code>) also get 1-hour and
       5-minute notifications on the event details page.
     </p>
+
+    <button id="help-toggle" class="link-btn" type="button" aria-expanded="false" aria-controls="help-panel">
+      It's not working?
+    </button>
+    <section id="help-panel" class="help" aria-label="Troubleshooting" hidden>
+      <ul>
+        <li>Load unpacked must point at the <code>extension</code> folder, not the project root.</li>
+        <li>After installing or updating, click reload on the extension in <code>chrome://extensions</code>, then refresh the Google Calendar tab.</li>
+        <li>Make sure the switch is on.</li>
+        <li>Type the calendar name exactly as it appears under "My calendars" or "Other calendars" in Calendar's left sidebar (case doesn't matter).</li>
+        <li>The extension works on calendar.google.com in the browser, for new events only.</li>
+        <li>@time notifications are added on the full event details page.</li>
+      </ul>
+    </section>
   </main>
   <script src="../shared/settings.js"></script>
+  <script src="../content/matcher.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
