@@ -22,19 +22,19 @@ test.beforeEach(async ({ setSettings }) => {
   await setSettings({ enabled: true, preferredCalendarName: "Work" });
 });
 
-test("default (TIME): a plain time in the title adds the notifications", async ({ page }) => {
+test("default (TIME): a title that starts with a plain time adds the notifications", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await typeAndBlur(page, "Lunch 2pm");
+  await typeAndBlur(page, "2pm Lunch");
   await expect.poll(() => rows(page)).toEqual(BOTH);
 });
 
-test("default (TIME): @TIME titles still work", async ({ page }) => {
+test("default (TIME): a title starting with @TIME still works", async ({ page }) => {
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await typeAndBlur(page, "Lunch @2pm");
+  await typeAndBlur(page, "@2pm Lunch");
   await expect.poll(() => rows(page)).toEqual(BOTH);
 });
 
-for (const text of ["Room 12", "3 people", "2pm2", "me@12pm"]) {
+for (const text of ["Room 12", "3 people", "2pm2", "me@12pm", "Lunch 2pm", "Lunch @2pm"]) {
   test(`default (TIME): '${text}' does not trigger`, async ({ page }) => {
     await page.goto(NEW_EVENT_URL);
     await typeAndBlur(page, text);
@@ -47,7 +47,7 @@ for (const text of ["Room 12", "3 people", "2pm2", "me@12pm"]) {
 test("@TIME mode: plain times do not trigger, @times do", async ({ page, setSettings }) => {
   await setSettings({ timeTokenStyle: "atTime" });
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await typeAndBlur(page, "Lunch 2pm");
+  await typeAndBlur(page, "2pm Lunch");
   await page.waitForTimeout(1200);
   expect(await addClicks(page)).toBe(0);
   await typeAndBlur(page, "Lunch @2pm");
@@ -55,13 +55,13 @@ test("@TIME mode: plain times do not trigger, @times do", async ({ page, setSett
 });
 
 test("existing event opened with a plain time is synced in TIME mode", async ({ page }) => {
-  await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("Standup 10am")}&notifs=notification-30-minutes`);
+  await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("10am Standup")}&notifs=notification-30-minutes`);
   await expect.poll(() => rows(page)).toEqual(BOTH);
 });
 
 test("existing event opened with a plain time is left alone in @TIME mode", async ({ page, setSettings }) => {
   await setSettings({ timeTokenStyle: "atTime" });
-  await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("Standup 10am")}&notifs=notification-30-minutes`);
+  await page.goto(`${EXISTING_EVENT_URL}?text=${encodeURIComponent("10am Standup")}&notifs=notification-30-minutes`);
   await page.waitForTimeout(1500);
   expect(await addClicks(page)).toBe(0);
   expect(await rows(page)).toEqual(DEFAULT_ROW);
@@ -70,7 +70,7 @@ test("existing event opened with a plain time is left alone in @TIME mode", asyn
 test("changing the style applies to an open tab", async ({ page, setSettings }) => {
   await setSettings({ timeTokenStyle: "atTime" });
   await page.goto(`${NEW_EVENT_URL}?notifs=none`);
-  await typeAndBlur(page, "Lunch 2pm");
+  await typeAndBlur(page, "2pm Lunch");
   await page.waitForTimeout(1200);
   expect(await addClicks(page)).toBe(0);
   await setSettings({ timeTokenStyle: "time" });
@@ -84,6 +84,7 @@ test("popup: TIME is selected by default; choosing @TIME is saved and restored",
   await expect(time).toBeChecked();
   await expect(atTime).not.toBeChecked();
   await expect(page.locator(".token-style")).toContainText("not recommended");
+  await expect(page.locator(".token-style")).toContainText("a plain time at the start, like 2pm Lunch");
   await expect(page.locator(".style-note")).toContainText('Google Calendar may show the title as "2PM - @2PM"');
   expect((await getSettings()).timeTokenStyle).toBeUndefined();
 

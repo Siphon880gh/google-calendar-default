@@ -53,7 +53,7 @@
     // while they type.
     if (!forced && document.activeElement === title) return;
     // Runs once per open and again only when the token itself changes
-    // (@12pm -> @1pm) or was removed and typed again; not on every keystroke.
+    // (12pm -> 1pm) or was removed and typed again; not on every keystroke.
     if ((state.done && state.token === token) || state.busy) return;
     state.busy = true;
     // Lock the form while notifications are changed; always released (done,

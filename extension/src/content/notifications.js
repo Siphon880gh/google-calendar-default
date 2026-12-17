@@ -5,8 +5,8 @@
 //   - other popup notifications (and duplicates) are removed,
 //   - email notifications and rows we can't read are left alone.
 // All-day events have no minutes/hours: rows read "N days before at <time>", so
-// each offset is turned into a clock time relative to the @time token
-// (@11am with 1 hour before -> "0 days before at 10:00am"; an offset that
+// each offset is turned into a clock time relative to the leading time
+// (11am with 1 hour before -> "0 days before at 10:00am"; an offset that
 // crosses midnight becomes "1 day before at ...").
 
 (function (root) {

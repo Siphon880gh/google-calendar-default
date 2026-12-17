@@ -1,8 +1,8 @@
 // Time token detection for event titles. Two styles, chosen in the popup:
-//   "time"   (default): a plain time anywhere in the title, e.g. "Lunch 2pm",
-//            "11am Offsite", "Dentist 3:15 pm". An "@time" such as "@2pm" also
-//            counts in this style (harmless: it still names a time).
-//   "atTime": the original "@time" token, e.g. "Lunch @12pm", "@3:15 pm".
+//   "time"   (default): a plain time at the START of the title, e.g.
+//            "12pm Lunch", "3:15 pm: dentist". A leading "@" is also accepted
+//            ("@2pm Lunch"), since it still names a time.
+//   "atTime": the original "@time" token anywhere, e.g. "Lunch @12pm", "@3:15 pm".
 // The token only triggers notifications: it never changes the start time and
 // is never removed from the title.
 (function (root) {
@@ -12,30 +12,30 @@
   const DEFAULT_MODE = "time";
 
   // Hour 1-12, optional :MM (00-59), optional space, am/pm (required, so plain
-  // numbers like "Room 12" or "3 people" never match).
+  // numbers like "12 people" never match).
   const TIME = "(?:1[0-2]|0?[1-9])(?::[0-5]\\d)?\\s?[ap]m";
 
   // "@" not preceded by a letter/digit/underscore (so emails and "me@12pm" don't
   // count).
   const AT_TIME_TOKEN = new RegExp(`(?:^|[^\\p{L}\\p{N}_])@${TIME}(?![\\p{L}\\p{N}_])`, "iu");
 
-  // Standalone time word: not glued to a letter, digit or underscore on either
-  // side ("2pm2", "x2pm" don't count). An optional "@" right before the time is
-  // allowed, unless that "@" is glued to a word ("me@12pm" doesn't count).
-  const PLAIN_TIME_TOKEN = new RegExp(
-    `(?:^|[^\\p{L}\\p{N}_@]|[^\\p{L}\\p{N}_]@|^@)${TIME}(?![\\p{L}\\p{N}_])`,
-    "iu"
-  );
+  // At the start of the field (leading whitespace allowed), with an optional
+  // "@". After am/pm there must be the end of the text, or a space / special
+  // character (hyphen, underscore, colon, and other punctuation), not a letter
+  // or digit, so "2pmlunch" and "2pm2" don't count. A time later in the title
+  // doesn't count either.
+  const LEADING_TIME_TOKEN = new RegExp(`^\\s*@?${TIME}(?![\\p{L}\\p{N}])`, "iu");
 
   function normalizeMode(mode) {
     return MODES.includes(mode) ? mode : DEFAULT_MODE;
   }
 
   function patternFor(mode) {
-    return normalizeMode(mode) === "atTime" ? AT_TIME_TOKEN : PLAIN_TIME_TOKEN;
+    return normalizeMode(mode) === "atTime" ? AT_TIME_TOKEN : LEADING_TIME_TOKEN;
   }
 
-  // The matched time, or null. match[0] may include a leading separator.
+  // The matched time, lower-cased without spaces ("3:15pm"), or null.
+  // match[0] may include leading whitespace, a separator or "@".
   function findMatch(title, mode) {
     if (typeof title !== "string") return null;
     const m = title.match(patternFor(mode));
@@ -48,9 +48,8 @@
     return findMatch(title, mode) !== null;
   }
 
-  // The time text, lower-cased without spaces ("3:15pm"), or null. The "@" is
-  // dropped so "2pm" and "@2pm" are the same token. Used to notice when the
-  // user changes the time (e.g. 12pm -> 1pm).
+  // Used to notice when the user changes the time (e.g. 12pm -> 1pm). The "@"
+  // is dropped so "2pm" and "@2pm" are the same token.
   function getTimeToken(title, mode) {
     return findMatch(title, mode);
   }
@@ -67,7 +66,7 @@
     return (hour + (parts[3] === "p" ? 12 : 0)) * 60 + (parts[2] ? parseInt(parts[2], 10) : 0);
   }
 
-  const api = { MODES, DEFAULT_MODE, normalizeMode, hasTimeToken, getTimeToken, getTokenMinutes, TIME_TOKEN: AT_TIME_TOKEN, PLAIN_TIME_TOKEN };
+  const api = { MODES, DEFAULT_MODE, normalizeMode, hasTimeToken, getTimeToken, getTokenMinutes, TIME_TOKEN: AT_TIME_TOKEN, LEADING_TIME_TOKEN };
   GCD.timeToken = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(globalThis);
