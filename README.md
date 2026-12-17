@@ -4,7 +4,7 @@ By Weng (Weng Fei Fung)
 <a target="_blank" href="https://www.linkedin.com/in/weng-fung/" rel="nofollow"><img src="https://img.shields.io/badge/LinkedIn-blue?style=flat&logo=linkedin&labelColor=blue" alt="Linked-In" data-canonical-src="https://img.shields.io/badge/LinkedIn-blue?style=flat&amp;logo=linkedin&amp;labelColor=blue" style="max-width:10ch;"></a>
 <a target="_blank" href="https://www.youtube.com/@WengTeachesCode/" rel="nofollow"><img src="https://img.shields.io/badge/Youtube-red?style=flat&logo=youtube&labelColor=red" alt="Youtube" data-canonical-src="https://img.shields.io/badge/Youtube-red?style=flat&amp;logo=youtube&amp;labelColor=red" style="max-width:10ch;"></a>
 
-**Google Calendar Default** is a Chrome extension for Google Calendar on the web. Type the name of your preferred calendar once, and every new event you create (from the quick-create popup or the full event page) starts on that calendar instead of Google's default. As a bonus, put a time like `2pm` (or `@2pm`) in an event title and it adds the notifications you've configured in the popup (1 hour and 10 minutes before by default).
+**Google Calendar Default** is a Chrome extension for Google Calendar on the web. Type the name of your preferred calendar once, and every new event you create (from the quick-create popup or the full event page) starts on that calendar instead of Google's default. As a bonus, start an event title with a time like `12pm` and it adds the notifications you've configured in the popup (1 hour and 10 minutes before by default).
 
 ## Features
 
@@ -14,7 +14,7 @@ By Weng (Weng Fei Fung)
 - **Leaves existing events alone:** editing an existing event never changes its calendar.
 - **Fails quietly:** if no calendar matches the name, Google's default stays selected and a single warning is logged to the console.
 - **Respects your choice:** if you switch to another calendar after it's auto-selected, the extension won't switch it back.
-- **Time notifications:** titles with a time such as `2pm`, or `@2pm` in the @TIME style, get the notifications listed under **@time notifications** in the popup (**1 hour before** and **10 minutes before** by default), added through Google Calendar's own **Add notification**, with no duplicates.
+- **Title-time notifications:** a title that starts with a time such as `12pm` or `3:15 pm` (or, in the @TIME style, contains `@12pm`) gets the notifications listed under **@time notifications** in the popup (**1 hour before** and **10 minutes before** by default), added through Google Calendar's own **Add notification**, with no duplicates.
 - **One on/off switch** in the popup controls both features. Changes apply right away, even in open tabs.
 - **"No such calendar" warning:** the extension reads the calendar names in Calendar's left sidebar ("My calendars" and "Other calendars"). If the name you typed isn't one of them, the popup warns `No calendar named "X" found.` and lists the calendars it found. If it hasn't seen the sidebar yet, it asks you to open Google Calendar once.
 - **It's not working?** link in the popup opens short troubleshooting steps.
@@ -47,28 +47,28 @@ The same happens on the full event details page, whether you open it with **Crea
 
 ## "@time" notifications
 
-When an event's title contains a time token, the extension makes sure the event has each notification in the popup's **@time notifications** list. By default these are:
+When an event's title starts with a time, the extension makes sure the event has each notification in the popup's **@time notifications** list. By default these are:
 
 - **1 hour before**
 - **10 minutes before**
 
 You can change the list in the popup: each entry is a number plus **minutes** or **hours** "before". Use **✕** to remove an entry and **+ Add notification** to add one. Duplicates (for example 60 minutes and 1 hour) are kept only once, and an empty list means no notifications are added.
 
-![Event titled "Lunch with Sam @12pm" with 1-hour and 10-minute notifications added (local test fixture)](docs/screenshots/at-time-notifications.png)
+![Event titled "12pm Lunch with Sam" with 1-hour and 10-minute notifications added (local test fixture)](docs/screenshots/at-time-notifications.png)
 
 Details:
 
 - **Title time style:** the popup's **Title time style** chooses what counts as a token.
-  - **TIME** (default): a plain, standalone time anywhere in the title, such as `2pm`, `11am`, `2:30pm` or `12pm`. The time must include am/pm, so plain numbers like `Room 12` or `3 people` don't count, and it can't be glued to a letter or digit (`2pmlunch`, `2pm2`). An `@time` such as `@2pm` also counts in this style.
-  - **@TIME** (not recommended): only an `@time` token, such as `@12pm`, `@9am`, `@12:30pm` or `@3:15 pm`. It's not recommended because Google Calendar may show the title as "2PM - @2PM": Google doesn't recognize the typed `@2pm` as a time to strip when the event is booked at that time.
+  - **TIME** (default): a plain time at the start of the title, such as `12pm Lunch`, `9am`, `12:30pm` or `3:15 pm`. After am/pm the title must end, or the next character must be a space or punctuation (hyphen, underscore, colon, and so on). `2pm-standup` and `2pm: notes` count. `Lunch 12pm`, `12pmish` and `2pm2` do not. A leading `@` is also accepted, so `@2pm Lunch` counts.
+  - **@TIME** (not recommended): only an `@time` token anywhere in the title, such as `Lunch @12pm`, `@9am`, `@12:30pm` or `@3:15 pm`. It's not recommended because Google Calendar may show the title as "2PM - @2PM": Google doesn't recognize the typed `@2pm` as a time to strip when the event is booked at that time.
 - **Token format:** in both styles, with any capitalization. The hour is 1 to 12, minutes are optional, and there can be one space before am/pm. An email address like `me@12pm.com` or `name@12pm` doesn't count.
 - **It only triggers notifications.** The token doesn't change the event's start time and stays in the title.
 - **Where it runs:** on the full event details page, both when you create a new event and when you rename an existing one. The quick-create popup has no notification controls, so a token typed there is handled on the details page instead, either when you click **More options** or the next time you open that event to edit it.
 - **Exactly your list:** the extension reads the notifications already on the event. Ones that match your list are kept and never added twice (1 hour and 60 minutes count as the same), and any other popup notification on the event is removed, including the 30-minute default and duplicates. **Email notifications are left alone**, as are notifications whose time can't be read.
-- **When it runs:** when the title field loses focus (you click or tab away), not while you type, and when you open an existing event that already has a token. After that it runs again only if you change the token (for example `@12pm` to `@1pm`) or remove it and type it again, so a notification you delete afterwards stays deleted while the token stays the same. Existing events load their notifications a moment after the title, so the extension waits for them to settle first.
+- **When it runs:** when the title field loses focus (you click or tab away), not while you type, and when you open an existing event whose title already starts with a time. After that it runs again only if you change the time (for example `12pm` to `1pm`) or remove it and type it again, so a notification you delete afterwards stays deleted while the time stays the same. Existing events load their notifications a moment after the title, so the extension waits for them to settle first.
 - **The form is locked briefly:** while notifications are being changed, a transparent overlay blocks the mouse and keyboard on the page (and the event form is marked busy), so you can't edit half-updated rows. It is always released when the sync finishes, fails, or after 6 seconds at most.
-- **All-day events:** Google's all-day notifications are "N days before at a time", with no minutes or hours. The extension turns each configured offset into a clock time relative to the token: with `@11am` and the defaults you get **0 days before at 10:00am** and **0 days before at 10:50am**. An offset that reaches back past midnight becomes "1 day before" at the right time (for example `@12:30am` and 1 hour gives 1 day before at 11:30pm). The same keep / add / remove rules apply, comparing the real notification time. The all-day check is the **All day** box, or a row that has a "before at" time.
-- **Only events with a token:** events without an @time token keep their notifications untouched. Removing the token doesn't undo anything.
+- **All-day events:** Google's all-day notifications are "N days before at a time", with no minutes or hours. The extension turns each configured offset into a clock time relative to the leading time: with `11am` and the defaults you get **0 days before at 10:00am** and **0 days before at 10:50am**. An offset that reaches back past midnight becomes "1 day before" at the right time (for example `12:30am` and 1 hour gives 1 day before at 11:30pm). The same keep / add / remove rules apply, comparing the real notification time. The all-day check is the **All day** box, or a row that has a "before at" time.
+- **Only events with a leading time:** events whose titles don't start with a time keep their notifications untouched. Removing the time doesn't undo anything.
 - Notifications are added to the open form. Click **Save** in Google Calendar as usual to keep them.
 
 ## Troubleshooting
