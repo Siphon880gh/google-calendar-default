@@ -21,6 +21,10 @@
       combobox input), seeded as method-amount-unit-time, e.g.
       notification-1-days-9:00am (as captured from the real page).
       noadd=1: "Add notification" does nothing (to test failure handling).
+      pickerdelay=<ms>: hides the full-editor Calendar combobox for <ms> ms
+      (mimics /r/eventedit?overrides=... while the picker is still mounting).
+      hiddennotif=1: adds a hidden ul[aria-label="Notifications"] before the
+      visible list.  disabledadd=1: disables the "Add notification" button.
       Default notifications: one "Notification 30 minutes" row.
     body[data-add-clicks] counts clicks on "Add notification".
     Structure mirrors the real Calendar DOM captured on 2026-12-09
@@ -273,6 +277,11 @@
       const end = h("input", { class: "time-input", type: "text", "aria-label": "End time" });
       end.value = "1:00pm";
       const picker = makeCombobox("Calendar", CALENDARS, calendarValue);
+      const pickerDelay = Number(params.get("pickerdelay") || 0);
+      if (pickerDelay > 0) {
+        picker.style.display = "none";
+        setTimeout(() => { picker.style.display = ""; }, pickerDelay);
+      }
       const main = h("div", { role: "main", class: "editor", "data-existing": String(existing) },
         h("div", { class: "editor-top" },
           h("button", { class: "icon-btn", "aria-label": "Close", text: "✕", onclick: () => navigate(BASE + "/week") }),
@@ -387,8 +396,12 @@
         if (q.get("noadd") === "1") return;
         list.append(allDay ? makeAllDayRow("Notification", 1, "days", "9:00am") : makeNotificationRow("Notification", 10, "minutes"));
       } });
+      if (q.get("disabledadd") === "1") add.disabled = true;
+      const hiddenList = q.get("hiddennotif") === "1"
+        ? h("ul", { class: "notif-list", "aria-label": "Notifications", style: "display:none" })
+        : null;
       return h("div", { class: "section", id: "notifications" },
-        h("div", { class: "section-label", text: "Notifications" }), list, add);
+        h("div", { class: "section-label", text: "Notifications" }), hiddenList, list, add);
     }
 
     function route() {

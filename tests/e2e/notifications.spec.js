@@ -159,3 +159,24 @@ test("all-day: a time that cannot be set removes the wrongly filled row instead 
   expect(result.added).toEqual([]);
   expect(await readAllDay(page)).toEqual([]);
 });
+
+test("a hidden Notifications list earlier in the DOM does not mask the visible list", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none&hiddennotif=1`);
+  await loadModules(page);
+  expect(await ensure(page)).toEqual({ added: [60, 10], removed: [], allDay: false });
+  const visibleRows = await page.evaluate(() =>
+    [...document.querySelectorAll('ul[aria-label="Notifications"]')]
+      .filter((u) => u.getClientRects().length > 0)[0]
+      .querySelectorAll("li").length
+  );
+  expect(visibleRows).toBe(2);
+  expect(page.warnings.filter((w) => w.includes("did not add a row"))).toEqual([]);
+});
+
+test("a disabled Add notification button is skipped instead of warning 'did not add a row'", async ({ page }) => {
+  await page.goto(`${NEW_EVENT_URL}?notifs=none&disabledadd=1`);
+  await loadModules(page);
+  const res = await ensure(page);
+  expect(res.added).toEqual([]);
+  expect(page.warnings.filter((w) => w.includes("did not add a row"))).toEqual([]);
+});

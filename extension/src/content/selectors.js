@@ -122,12 +122,21 @@
     return /\/eventedit(\/|$)/.test(location.pathname);
   }
 
-  // Full event details page: the event-edit route's main region (or body).
+  // Full event details page: the event-edit route's visible main region (or body).
+  // Prefer a container with a visible calendar picker or summary row so a hidden
+  // stale combobox elsewhere in the document never hijacks the editor.
   function findFullEventEditor(doc, location) {
     if (!isEventEditRoute(location)) return null;
-    const candidates = [...doc.querySelectorAll('[role="main"]'), doc.body];
+    const mains = [...doc.querySelectorAll('[role="main"]')].filter(isVisible);
+    const candidates = [...mains, doc.body];
     for (const el of candidates) {
-      if (el && findTitleInput(el) && findCalendarPicker(el)) return el;
+      if (!el || !findTitleInput(el)) continue;
+      const picker = findCalendarPicker(el);
+      const summary = findCalendarSummary(el);
+      if ((picker && isVisible(picker)) || (summary && isVisible(summary))) return el;
+    }
+    for (const el of candidates) {
+      if (el && findTitleInput(el) && (findCalendarPicker(el) || findCalendarSummary(el))) return el;
     }
     return null;
   }
@@ -147,10 +156,14 @@
   const METHOD_VALUES = /^(notification|email)$/i;
   const UNIT_VALUES = /^(minutes?|hours?|days?|weeks?)$/i;
 
+  function isDisabled(el) {
+    return !!(el && (el.disabled === true || el.getAttribute("aria-disabled") === "true"));
+  }
+
   function findAddNotificationButton(editor) {
     if (!editor) return null;
     for (const el of editor.querySelectorAll('button, [role="button"]')) {
-      if (/^add (a )?notification$/i.test(accessibleName(el)) && isVisible(el)) return el;
+      if (/^add (a )?notification$/i.test(accessibleName(el)) && isVisible(el) && !isDisabled(el)) return el;
     }
     return null;
   }
@@ -158,18 +171,22 @@
   // The list of notification rows. Real Calendar (verified 2026-12-09):
   //   <ul aria-label="Notifications"> <li aria-label="10 minutes before" data-time-value="10"> ...
   // (no role="list"), so plain ul/ol are accepted as well as role="list".
+  // Prefer a visible list so a hidden notifications list elsewhere in the page
+  // does not mask the active editor's rows.
   const LIST_CANDIDATES = '[role="list"], ul, ol';
 
   function findNotificationsList(editor) {
     if (!editor) return null;
-    for (const el of editor.querySelectorAll(LIST_CANDIDATES)) {
-      if (el.getAttribute("role") === "listbox") continue;
-      if (/^notifications?$/i.test((el.getAttribute("aria-label") || "").trim())) return el;
-    }
+    const lists = [...editor.querySelectorAll(LIST_CANDIDATES)].filter(
+      (el) => el.getAttribute("role") !== "listbox" && /^notifications?$/i.test((el.getAttribute("aria-label") || "").trim())
+    );
+    const visible = lists.find(isVisible);
+    if (visible) return visible;
+    if (lists.length) return lists[0];
     const add = findAddNotificationButton(editor);
     let node = add && add.parentElement;
     for (let i = 0; node && i < 6; i++, node = node.parentElement) {
-      const list = node.querySelector('[role="list"][aria-label*="otification"], ul[aria-label*="otification"]');
+      const list = [...node.querySelectorAll('[role="list"][aria-label*="otification"], ul[aria-label*="otification"]')].find(isVisible);
       if (list) return list;
     }
     return null;

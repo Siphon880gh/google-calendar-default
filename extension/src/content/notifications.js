@@ -270,10 +270,13 @@
     }
     const before = selectors.getNotificationRows(editor).length;
     actions.userClick(button);
-    const row = await actions.waitFor(() => {
-      const now = selectors.getNotificationRows(editor);
-      return now.length > before ? now[now.length - 1] : null;
-    });
+    const row = await actions.waitFor(
+      () => {
+        const now = selectors.getNotificationRows(editor);
+        return now.length > before ? now[now.length - 1] : null;
+      },
+      { timeout: 2000 }
+    );
     if (!row) {
       GCD.log.warn(`${LOG_PREFIX} "Add notification" did not add a row.`);
       return false;
