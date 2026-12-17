@@ -186,10 +186,10 @@
   function showStyle(style) {
     for (const radio of styleRadios) radio.checked = radio.value === style;
     tokenHint.replaceChildren(
-      style === "atTime" ? "Titles with an @time (like " : "Titles with a time (like ",
+      style === "atTime" ? "Titles with an @time (like " : "Titles that start with a time (like ",
       (() => {
         const code = document.createElement("code");
-        code.textContent = style === "atTime" ? "Lunch @2pm" : "Lunch 2pm";
+        code.textContent = style === "atTime" ? "Lunch @2pm" : "2pm Lunch";
         return code;
       })(),
       ") get the notifications above on the event details page."
