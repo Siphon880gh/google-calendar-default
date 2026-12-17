@@ -9,6 +9,7 @@
 
   let settings = { ...GCD.settings.DEFAULTS };
   let atTimeNotifications = null; // [{ amount, unit }] from storage; null = defaults
+  let timeTokenStyle = "time"; // "time" (plain, default) or "atTime"
   let ready = false;
   let scanTimer = null;
   let scanning = false;
@@ -42,7 +43,7 @@
       state = { href: location.href, done: false, busy: false };
       notifyState.set(editor, state);
     }
-    const token = GCD.timeToken.getTimeToken(title.value);
+    const token = GCD.timeToken.getTimeToken(title.value, timeTokenStyle);
     if (!token) {
       state.done = false;
       state.token = null;
@@ -61,7 +62,7 @@
     try {
       await GCD.notifications.ensureAtTimeNotifications(editor, atTimeNotifications, {
         existing: selectors.isExistingEventEditor(editor, location),
-        tokenMinutes: GCD.timeToken.getTokenMinutes(title.value),
+        tokenMinutes: GCD.timeToken.getTokenMinutes(title.value, timeTokenStyle),
         shouldStop: lock.isReleased,
       });
       state.done = true;
@@ -141,13 +142,19 @@
   // Changes to the configured @time notifications apply to open tabs too.
   GCD.settings.onStorageChanged((keys) => {
     if (keys.includes(GCD.settings.KEYS.atTimeNotifications)) loadAtTimeNotifications();
+    if (keys.includes(GCD.settings.KEYS.timeTokenStyle)) loadTimeTokenStyle();
   });
 
   async function loadAtTimeNotifications() {
     atTimeNotifications = await GCD.settings.getAtTimeNotifications();
   }
 
-  Promise.all([GCD.settings.getSettings(), loadAtTimeNotifications()]).then(([loaded]) => {
+  async function loadTimeTokenStyle() {
+    timeTokenStyle = await GCD.settings.getTimeTokenStyle();
+    scheduleScan(); // re-check open editors with the new style
+  }
+
+  Promise.all([GCD.settings.getSettings(), loadAtTimeNotifications(), loadTimeTokenStyle()]).then(([loaded]) => {
     settings = loaded;
     ready = true;
     scan();
