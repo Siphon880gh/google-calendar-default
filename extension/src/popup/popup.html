@@ -32,8 +32,21 @@
       <button id="at-time-add" class="link-btn" type="button">+ Add notification</button>
     </section>
 
-    <p class="hint">
-      Titles with an @time (like <code>@12pm</code>) get the @time notifications
+    <fieldset class="token-style" id="token-style">
+      <legend class="field-label">Title time style</legend>
+      <label class="radio-row">
+        <input type="radio" name="time-token-style" value="time" checked>
+        <span><b>TIME</b> (default): a plain time like <code>2pm</code> or <code>2:30pm</code></span>
+      </label>
+      <label class="radio-row">
+        <input type="radio" name="time-token-style" value="atTime">
+        <span><b>@TIME</b> (not recommended): like <code>@2pm</code></span>
+      </label>
+      <p class="style-note">@TIME is not recommended: Google Calendar may show the title as "2PM - @2PM".</p>
+    </fieldset>
+
+    <p class="hint" id="token-hint">
+      Titles with a time (like <code>Lunch 2pm</code>) get the notifications
       above on the event details page.
     </p>
 
@@ -47,7 +60,8 @@
         <li>Make sure the switch is on.</li>
         <li>Type the calendar name exactly as it appears under "My calendars" or "Other calendars" in Calendar's left sidebar (case doesn't matter).</li>
         <li>The extension works on calendar.google.com in the browser, for new events only.</li>
-        <li>@time notifications are added on the full event details page.</li>
+        <li>Time notifications are added on the full event details page, after you leave the title field.</li>
+        <li>Check the title time style: with TIME, the title needs a plain time like <code>2pm</code>; with @TIME, it needs <code>@2pm</code>.</li>
       </ul>
     </section>
   </main>

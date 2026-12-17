@@ -63,14 +63,16 @@
   }
 
   async function loadState() {
-    const [settings, knownCalendars, error, atTimeListSaved] = await Promise.all([
+    const [settings, knownCalendars, error, atTimeListSaved, style] = await Promise.all([
       S.getSettings(),
       S.getKnownCalendars(),
       S.getLastError(),
       S.getAtTimeNotifications(),
+      S.getTimeTokenStyle(),
     ]);
     atTime = atTimeListSaved;
     renderAtTime();
+    showStyle(style);
     nameInput.value = settings.preferredCalendarName;
     enabledSwitch.checked = settings.enabled;
     known = knownCalendars;
@@ -177,6 +179,31 @@
     }
   });
 
+  // ---- Title time style (TIME / @TIME) ------------------------------------
+  const styleRadios = [...document.querySelectorAll('input[name="time-token-style"]')];
+  const tokenHint = document.getElementById("token-hint");
+
+  function showStyle(style) {
+    for (const radio of styleRadios) radio.checked = radio.value === style;
+    tokenHint.replaceChildren(
+      style === "atTime" ? "Titles with an @time (like " : "Titles with a time (like ",
+      (() => {
+        const code = document.createElement("code");
+        code.textContent = style === "atTime" ? "Lunch @2pm" : "Lunch 2pm";
+        return code;
+      })(),
+      ") get the notifications above on the event details page."
+    );
+  }
+
+  for (const radio of styleRadios) {
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      S.saveTimeTokenStyle(radio.value);
+      showStyle(radio.value);
+    });
+  }
+
   helpToggle.addEventListener("click", () => {
     const open = helpPanel.hidden;
     helpPanel.hidden = !open;
@@ -188,6 +215,7 @@
       known = await S.getKnownCalendars();
     }
     if (keys.includes(S.KEYS.lastError)) lastError = await S.getLastError();
+    if (keys.includes(S.KEYS.timeTokenStyle)) showStyle(await S.getTimeTokenStyle());
     if (keys.includes(S.KEYS.atTimeNotifications) && !atTimeList.contains(document.activeElement)) {
       atTime = await S.getAtTimeNotifications();
       renderAtTime();

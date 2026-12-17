@@ -64,7 +64,7 @@ test("\"It's not working?\" toggles the troubleshooting panel", async ({ page, e
   await toggle.click();
   await expect(panel).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(panel.locator("li")).toHaveCount(6);
+  await expect(panel.locator("li")).toHaveCount(7);
   await expect(panel).toContainText("Load unpacked must point at the extension folder, not the project root.");
   await expect(panel).toContainText("click reload on the extension in chrome://extensions, then refresh the Google Calendar tab");
   await expect(panel).not.toContainText(/applescript|apple events/i);

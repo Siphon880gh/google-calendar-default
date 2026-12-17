@@ -257,3 +257,36 @@ h2.field-label {
 #at-time-empty {
   margin-top: 0;
 }
+
+.token-style {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.token-style legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.radio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.radio-row input {
+  margin: 2px 0 0;
+  flex: none;
+}
+
+.style-note {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #8a5a00;
+}
