@@ -16,6 +16,7 @@
       "matches": ["https://calendar.google.com/*"],
       "js": [
         "src/shared/settings.js",
+        "src/shared/log.js",
         "src/content/matcher.js",
         "src/content/time-token.js",
         "src/content/selectors.js",
