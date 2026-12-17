@@ -29,7 +29,13 @@
 
     let picker = selectors.findCalendarPicker(container);
     const summary = selectors.findCalendarSummary(container);
-    if (!picker && !summary) return "no-picker"; // not rendered yet; try again on next scan
+    const pickerVisible = !!(picker && selectors.isVisible(picker));
+    const summaryVisible = !!(summary && selectors.isVisible(summary));
+    // Neither the picker nor a collapsed summary row is visible yet (for
+    // example while /r/eventedit?overrides=... is still mounting, or when a
+    // hidden Calendar combobox sits in another tab). Wait for a later scan
+    // without marking or warning.
+    if (!pickerVisible && !summaryVisible) return "no-picker";
 
     container.setAttribute(MARKER, "pending");
     const finish = (state) => {
@@ -41,8 +47,8 @@
     if (matcher.namesEqual(current, wanted)) return finish("done");
 
     // Real quick-create: the picker is hidden behind a collapsed calendar row.
-    if (!picker || !selectors.isVisible(picker)) {
-      if (summary && selectors.isVisible(summary)) actions.userClick(summary);
+    if (!pickerVisible) {
+      actions.userClick(summary);
       picker = await actions.waitFor(() => {
         const p = selectors.findCalendarPicker(container);
         return p && selectors.isVisible(p) ? p : null;

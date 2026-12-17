@@ -50,3 +50,28 @@ test("editing an existing event does not change its calendar", async ({ page, se
   await expect(pickerOf(page)).toHaveText("Family");
   expect(page.pageErrors).toEqual([]);
 });
+
+test("eventedit?overrides=... with delayed picker waits cleanly without warning", async ({ page, setSettings }) => {
+  await setSettings({ enabled: true, preferredCalendarName: "Work" });
+  await page.goto(`${NEW_EVENT_URL}?overrides=test&pickerdelay=400`);
+  await expect(pickerOf(page)).toHaveText("Work", { timeout: 5000 });
+  expect(page.warnings.filter((w) => w.includes("Google Calendar Default"))).toEqual([]);
+  expect(page.pageErrors).toEqual([]);
+});
+
+test("query-string updates on eventedit do not re-trigger auto-select on the same form", async ({ page, setSettings }) => {
+  await setSettings({ enabled: true, preferredCalendarName: "Work" });
+  await page.goto(`${NEW_EVENT_URL}?overrides=1`);
+  await expect(pickerOf(page)).toHaveText("Work");
+  // User manually switches calendar, then Google updates the ?overrides= query.
+  await pickerOf(page).click();
+  await page.getByRole("option", { name: "Family" }).click();
+  await expect(pickerOf(page)).toHaveText("Family");
+  await page.evaluate(() => {
+    history.replaceState({}, "", location.pathname + "?overrides=2");
+    document.body.append(document.createElement("span")); // trigger MutationObserver
+  });
+  await page.waitForTimeout(600);
+  await expect(pickerOf(page)).toHaveText("Family");
+  expect(page.warnings.filter((w) => w.includes("Google Calendar Default"))).toEqual([]);
+});
