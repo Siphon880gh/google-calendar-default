@@ -52,3 +52,57 @@ test("navigating between grid and new event pages keeps working", async ({ page,
   await expect(mainPicker).toHaveText("Gym");
   expect(page.pageErrors).toEqual([]);
 });
+
+test("extension reload (context invalidated) bails quietly with no warning", async ({ page }) => {
+  const path = require("node:path");
+  const { EXTENSION_PATH } = require("./helpers");
+  await page.goto(NEW_EVENT_URL);
+  // Simulate an extension context that starts valid and then gets invalidated
+  // (as happens when the extension is reloaded while a Calendar tab stays open).
+  await page.evaluate(() => {
+    window.__ctxValid = true;
+    const err = () => Promise.reject(new Error("Extension context invalidated."));
+    window.chrome = {
+      runtime: {
+        get id() {
+          return window.__ctxValid ? "fake-ext-id" : undefined;
+        },
+      },
+      storage: {
+        local: {
+          get: () => (window.__ctxValid ? Promise.resolve({ enabled: true, preferredCalendarName: "Work" }) : err()),
+          set: () => (window.__ctxValid ? Promise.resolve() : err()),
+        },
+        onChanged: { addListener: () => {}, removeListener: () => {} },
+      },
+    };
+  });
+  const scripts = [
+    "src/shared/settings.js",
+    "src/shared/log.js",
+    "src/content/matcher.js",
+    "src/content/time-token.js",
+    "src/content/selectors.js",
+    "src/content/actions.js",
+    "src/content/lock.js",
+    "src/content/apply.js",
+    "src/content/notifications.js",
+    "src/content/content.js",
+  ];
+  for (const s of scripts) await page.addScriptTag({ path: path.join(EXTENSION_PATH, s) });
+  await page.waitForTimeout(300);
+  // Now invalidate the context and trigger DOM mutations + title blur.
+  await page.evaluate(() => {
+    window.__ctxValid = false;
+    document.body.append(document.createElement("span"));
+    const title = document.querySelector('input[aria-label="Title"]');
+    if (title) {
+      title.value = "12pm Lunch";
+      title.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    }
+  });
+  await page.waitForTimeout(400);
+  expect(page.warnings.filter((w) => w.includes("Extension context invalidated"))).toEqual([]);
+  expect(page.warnings.filter((w) => w.includes("Skipped this event form"))).toEqual([]);
+  expect(page.pageErrors).toEqual([]);
+});
