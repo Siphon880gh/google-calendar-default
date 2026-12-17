@@ -99,7 +99,7 @@
       }
       if (editor) await checkTitle(editor);
     } catch (err) {
-      console.warn(`${GCD.apply.LOG_PREFIX} Skipped this event form:`, err);
+      GCD.log.warn(`${GCD.apply.LOG_PREFIX} Skipped this event form:`, err);
     } finally {
       scanning = false;
       if (rescan) {
@@ -127,7 +127,7 @@
       if (!editor || selectors.findTitleInput(editor) !== event.target) return;
       clearTimeout(titleTimer);
       titleTimer = setTimeout(() => {
-        checkTitle(editor, true).catch((err) => console.warn(`${GCD.apply.LOG_PREFIX} Skipped notifications:`, err));
+        checkTitle(editor, true).catch((err) => GCD.log.warn(`${GCD.apply.LOG_PREFIX} Skipped notifications:`, err));
       }, 50);
     },
     true

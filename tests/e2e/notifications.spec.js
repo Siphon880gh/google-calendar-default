@@ -4,9 +4,12 @@
 const path = require("node:path");
 const { test, expect, NEW_EVENT_URL, EXISTING_EVENT_URL, EXTENSION_PATH } = require("./helpers");
 
-const MODULES = ["matcher", "time-token", "selectors", "actions", "notifications"].map((m) =>
-  path.join(EXTENSION_PATH, "src/content", `${m}.js`)
-);
+const MODULES = [
+  path.join(EXTENSION_PATH, "src/shared/log.js"),
+  ...["matcher", "time-token", "selectors", "actions", "notifications"].map((m) =>
+    path.join(EXTENSION_PATH, "src/content", `${m}.js`)
+  ),
+];
 
 async function loadModules(page) {
   for (const file of MODULES) await page.addScriptTag({ path: file });

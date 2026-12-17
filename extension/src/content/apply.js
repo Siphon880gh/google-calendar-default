@@ -48,7 +48,7 @@
         return p && selectors.isVisible(p) ? p : null;
       });
       if (!picker) {
-        console.warn(`${LOG_PREFIX} Could not open the calendar picker; leaving the default calendar.`);
+        GCD.log.warn(`${LOG_PREFIX} Could not open the calendar picker; leaving the default calendar.`);
         return finish("no-picker");
       }
     }
@@ -71,7 +71,7 @@
       : null;
 
     if (!match) {
-      console.warn(`${LOG_PREFIX} No calendar named "${wanted}" was found; leaving the default calendar.`);
+      GCD.log.warn(`${LOG_PREFIX} No calendar named "${wanted}" was found; leaving the default calendar.`);
       if (openedByUs && selectors.isPickerOpen(picker)) actions.userClick(picker);
       const knownNames = options ? options.map((element) => selectors.getOptionText(element)) : [];
       await recordResult("no-match", wanted, knownNames);

@@ -265,7 +265,7 @@
     const { selectors, actions } = GCD;
     const button = selectors.findAddNotificationButton(editor);
     if (!button) {
-      console.warn(`${LOG_PREFIX} Could not find "Add notification".`);
+      GCD.log.warn(`${LOG_PREFIX} Could not find "Add notification".`);
       return false;
     }
     const before = selectors.getNotificationRows(editor).length;
@@ -275,13 +275,13 @@
       return now.length > before ? now[now.length - 1] : null;
     });
     if (!row) {
-      console.warn(`${LOG_PREFIX} "Add notification" did not add a row.`);
+      GCD.log.warn(`${LOG_PREFIX} "Add notification" did not add a row.`);
       return false;
     }
     if (await fillRow(row, target)) return true;
     // Don't leave a wrongly filled row (e.g. Google's default 9:00am) behind.
     await removeRow(editor, row);
-    console.warn(`${LOG_PREFIX} Could not set a notification (${target.allDay ? "all-day " : ""}${target.minutes}).`);
+    GCD.log.warn(`${LOG_PREFIX} Could not set a notification (${target.allDay ? "all-day " : ""}${target.minutes}).`);
     return false;
   }
 
@@ -305,7 +305,7 @@
       const allDay = selectors.isAllDayEditor(editor);
       result.allDay = allDay;
       if (allDay && !Number.isFinite(tokenMinutes)) {
-        console.warn(`${LOG_PREFIX} All-day event: no @time token to compute notification times from.`);
+        GCD.log.warn(`${LOG_PREFIX} All-day event: no @time token to compute notification times from.`);
         break;
       }
       const targets = allDay ? toAllDayTargets(configured, tokenMinutes) : toTargets(configured);
@@ -321,7 +321,7 @@
         if (await removeRow(editor, row)) result.removed.push(key);
         else {
           failed = true;
-          console.warn(`${LOG_PREFIX} Could not remove a notification.`);
+          GCD.log.warn(`${LOG_PREFIX} Could not remove a notification.`);
         }
       }
       for (const target of plan.missing) {
