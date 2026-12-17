@@ -8,6 +8,7 @@
 //   atTimeNotifications: [{ amount: number, unit: "minutes" | "hours" }]
 //                                  (notifications added for "@time" titles;
 //                                   missing = defaults 1 hour + 10 minutes)
+//   timeTokenStyle: "time" | "atTime" (title time style; missing = "time")
 (function (root) {
   const GCD = (root.GCD = root.GCD || {});
 
@@ -18,6 +19,7 @@
     knownCalendarsUpdatedAt: "knownCalendarsUpdatedAt",
     lastError: "lastError",
     atTimeNotifications: "atTimeNotifications",
+    timeTokenStyle: "timeTokenStyle",
   });
 
   const DEFAULTS = Object.freeze({
@@ -62,6 +64,24 @@
     const next = normalizeAtTimeNotifications(list);
     if (!next || !area) return false;
     await area.set({ [KEYS.atTimeNotifications]: next });
+    return true;
+  }
+
+  // "time" (plain time like "2pm", the default) or "atTime" ("@2pm").
+  const TIME_TOKEN_STYLES = Object.freeze(["time", "atTime"]);
+
+  function normalizeTimeTokenStyle(value) {
+    return TIME_TOKEN_STYLES.includes(value) ? value : "time";
+  }
+
+  async function getTimeTokenStyle(area = defaultArea()) {
+    const raw = area ? await area.get([KEYS.timeTokenStyle]) : {};
+    return normalizeTimeTokenStyle(raw[KEYS.timeTokenStyle]);
+  }
+
+  async function saveTimeTokenStyle(style, area = defaultArea()) {
+    if (!TIME_TOKEN_STYLES.includes(style) || !area) return false;
+    await area.set({ [KEYS.timeTokenStyle]: style });
     return true;
   }
 
@@ -161,6 +181,10 @@
     normalizeAtTimeNotifications,
     getAtTimeNotifications,
     saveAtTimeNotifications,
+    TIME_TOKEN_STYLES,
+    normalizeTimeTokenStyle,
+    getTimeTokenStyle,
+    saveTimeTokenStyle,
     KEYS, DEFAULTS, normalizeSettings, getSettings, saveSettings, onSettingsChanged, onStorageChanged, getKnownCalendars, saveKnownCalendars, getLastError, setLastError };
   GCD.settings = api;
   if (typeof module === "object" && module.exports) module.exports = api;

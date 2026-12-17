@@ -87,3 +87,21 @@ test("normalizeAtTimeNotifications drops invalid entries and duplicates", () => 
     ]
   );
 });
+
+test("time token style defaults to TIME when nothing is stored", async () => {
+  assert.equal(await settings.getTimeTokenStyle(memoryArea()), "time");
+  assert.equal(settings.normalizeTimeTokenStyle("bogus"), "time");
+  assert.equal(settings.normalizeTimeTokenStyle("atTime"), "atTime");
+});
+
+test("time token style round-trips; invalid values are not saved", async () => {
+  const area = memoryArea();
+  assert.equal(await settings.saveTimeTokenStyle("atTime", area), true);
+  assert.equal(await settings.getTimeTokenStyle(area), "atTime");
+  assert.equal(await settings.saveTimeTokenStyle("time", area), true);
+  assert.equal(await settings.getTimeTokenStyle(area), "time");
+  assert.equal(await settings.saveTimeTokenStyle("nope", area), false);
+  assert.equal(await settings.getTimeTokenStyle(area), "time");
+  area.data.timeTokenStyle = 7;
+  assert.equal(await settings.getTimeTokenStyle(area), "time");
+});
